@@ -91,7 +91,7 @@ function _monic_divisors(p::Sym, n::Sym; algebraic::Bool = false)
 end
 
 # a basis of the polynomial solutions C of Σ_i Q_i(n) C(n+i) = 0
-function _poly_solutions(Q::Vector{Sym}, n::Sym)
+function _poly_solutions(Q::Vector{Sym}, n::Sym)::Vector{Sym}
     d = length(Q) - 1
     # in differences: E^i = Σ_j binomial(i, j) Δ^j, so r_j = Σ_i binomial(i, j) Q_i
     r = [expand(_add_many(binomial(i, j) * Q[i+1] for i in j:d)) for j in 0:d]

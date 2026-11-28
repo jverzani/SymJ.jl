@@ -446,7 +446,7 @@ function _lap_value_at(g::Sym, t::Sym, a::Sym)::Sym
     l
 end
 
-function _ilap_negshift(c::Sym)
+function _ilap_negshift(c::Sym)::Bool
     iszero(c) && return false
     A = _ASSUMING[]
     if A !== nothing
@@ -517,7 +517,7 @@ _has_high_root(e::Sym) =
 
 # N/D, D = lead qᵏ with q irreducible: Σ over the roots ρ of q of the residue of
 # N e^(st)/D, (1/(k-1)!) d^(k-1)/ds^(k-1) [N e^(st) / (lead Π_(σ≠ρ) (s - σ))ᵏ] at ρ
-function _ilap_part(N::Sym, D::Sym, s::Sym, t::Sym)
+function _ilap_part(N::Sym, D::Sym, s::Sym, t::Sym)::Sym
     q, k = nothing, 0
     for (b, p) in _ode_factors(factor(D))
         has(b, s) || continue

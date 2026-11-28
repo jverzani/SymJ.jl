@@ -785,7 +785,7 @@ register_function!(:sign; julia = sign,
 # whether a constant within rounding of the jump n (one no precision separates) is n
 # exactly, by simplify (a disguised 0, 5log5/(6log2 + 6log3 - 5log5 - 6log6) + 1: sign 0,
 # floor 0; SymPy #20897, #20865)
-function _exact_jump_value(a::Sym, n::Sym)
+function _exact_jump_value(a::Sym, n::Sym)::Bool
     _hassymbol(a) && return false
     w = try _evalc(a) catch; return false end
     (isfinite(w) && abs(w - ComplexF64(N(n))) <= 1e-10 * max(1, abs(w))) || return false

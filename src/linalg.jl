@@ -67,7 +67,7 @@ function _const_zero_form(e::Sym)
 end
 _positive_number(x::Sym) = x.kind == NUMBER && x.num > N0
 # the size of a sum's largest term (rounding in the sum is relative to it); 1 otherwise
-function _term_scale(e::Sym, p::Int)
+function _term_scale(e::Sym, p::Int)::Union{Nothing,BigFloat}
     e.kind == ADD || return big(1.0)
     s = abs(_leaf(e.num, BigFloat))
     for (t, c) in zip(e.args, e.coefs)
@@ -506,7 +506,7 @@ function _pivot_ok(x, back)
     _circ_nonzero(e)
 end
 # false when e, with trigonometric or hyperbolic functions, is 0 by their identities
-_circ_nonzero(e::Sym) = !_has_fn(e, _CIRCFNS) || !iszero(simplify(e))
+_circ_nonzero(e::Sym)::Bool = !_has_fn(e, _CIRCFNS) || !iszero(simplify(e))
 
 function _inv_field(A::AbstractMatrix{Sym})
     n = _square(A)
@@ -1351,7 +1351,7 @@ Base.:\(F::SymQR, b::AbstractVecOrMat) = F.R \ (_adjoint(F.Q) * Sym.(b))
 # the inner product of columns: symbols taken as real, numbers with im conjugated
 _dot(u, v) = _add_many((_has_im(a) ? conj(a) : a) * b for (a, b) in zip(u, v))
 _has_im(e::Sym) = has(e, IM)
-_qrnorm(e::Sym) = (c = cancel(expand(e)); simplify(c))
+_qrnorm(e::Sym)::Sym = (c = cancel(expand(e)); simplify(c))
 
 """
     qr(A::AbstractMatrix{Sym})

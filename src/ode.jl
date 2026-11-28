@@ -61,7 +61,7 @@ end
 
 # y' - rᵢ for the roots rᵢ of eq as a polynomial of degree ≥ 2 in y' (y' only, as a
 # first derivative); nothing otherwise
-function _ode_derivative_roots(eq::Relation, yx::Sym)
+function _ode_derivative_roots(eq::Relation, yx::Sym)::Union{Nothing,Vector{Sym}}
     (yx.kind == FN && length(yx.args) == 1 && _isnamed(yx.args[1])) || return nothing
     x = yx.args[1]
     D = diff(yx, x)
@@ -558,7 +558,7 @@ function _ode_expcoefs!(ks, e::Sym, C::Sym)
     end
     all(a -> _ode_expcoefs!(ks, a, C), e.args) && all(a -> _ode_expcoefs!(ks, a, C), e.exps)
 end
-_ode_count(e::Sym, C::Sym) = _eq(e, C) ? 1 : sum(a -> _ode_count(a, C), e.args; init = 0) + sum(a -> _ode_count(a, C), e.exps; init = 0)
+_ode_count(e::Sym, C::Sym)::Int = _eq(e, C) ? 1 : sum(a -> _ode_count(a, C), e.args; init = 0) + sum(a -> _ode_count(a, C), e.exps; init = 0)
 function _ode_ccoef(e::Sym, C::Sym)
     if e.kind == ADD
         for (c, t) in zip(e.coefs, e.args)
@@ -1362,7 +1362,7 @@ function _ode_eliminate_p(P::_ODE, X::Sym, Y::Sym, p::Sym, Cs)
 end
 
 # F(X, Y, Y′/X′) = 0
-function _ode_param_verified(P::_ODE, X::Sym, Y::Sym, p::Sym)
+function _ode_param_verified(P::_ODE, X::Sym, Y::Sym, p::Sym)::Bool
     Xp = diff(X, p)
     iszero(Xp) && return false
     r = subs(P.F, P.x => X, P.ys[1] => Y, P.ys[2] => _ode_tidy(diff(Y, p) / Xp))

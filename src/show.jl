@@ -199,7 +199,7 @@ function _degree_raw(x::Sym)::Float64
     _degree(b) * (e.kind == NUMBER ? Float64(e.num) : 1.0)
 end
 
-function _display_sort(xs::Vector{Sym})
+function _display_sort(xs::Vector{Sym})::Vector{Sym}
     keys = [(-_degree(x), _sortstring(x)) for x in xs]
     xs[sortperm(keys)]
 end

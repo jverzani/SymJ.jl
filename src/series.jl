@@ -506,7 +506,7 @@ end
 
 # a coefficient that is an unevaluated Derivative, or that does not evaluate to a
 # finite number when it is a constant, signals that f is not analytic at the point
-function _finite_coef(c::Sym)
+function _finite_coef(c::Sym)::Bool
     _hassymbol(c) && return true
     v = try N(c) catch; return true end
     isfinite(v)
@@ -1146,7 +1146,7 @@ end
 Base.show(io::IO, ::MIME"text/plain", s::SymSeries) = show(io, s)
 
 # arithmetic: series about the same point, or a series and a constant
-_same(a::SymSeries, b::SymSeries) = (_eq(a.x, b.x) && (a.x0 isa Sym && b.x0 isa Sym ? _eq(a.x0, b.x0) : isequal(a.x0, b.x0))) ||
+_same(a::SymSeries, b::SymSeries)::Bool = (_eq(a.x, b.x) && (a.x0 isa Sym && b.x0 isa Sym ? _eq(a.x0, b.x0) : isequal(a.x0, b.x0))) ||
     throw(ArgumentError("series about different points or in different variables"))
 _lift(s::SymSeries, c) = (c = Sym(c); has(c, s.x) && throw(ArgumentError("add a series, not an expression in $(s.x)")); _psconst(c))
 _with(a::SymSeries, ps::_PS, n = a.n, pre = a.pre) = _foldpre(SymSeries(a.x, a.x0, ps, n, _Piece[], pre))
