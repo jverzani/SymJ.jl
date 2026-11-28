@@ -1057,7 +1057,7 @@ function _hyp_endpoint(F::Sym, x::Sym, p::Sym, dir::Symbol, A)
     changed[] ? G : nothing
 end
 
-function _finite_value(v::Sym)
+function _finite_value(v::Sym)::Bool
     # (a NaN among symbols, as from 0^(2n - 1) 0^(1 - 2n) at an end, is no value: the
     # limit is taken; SymPy #5804)
     _has_nan(v) && return false
@@ -1503,7 +1503,7 @@ function _zero_sets!(out, e::Sym, x::Sym)
 end
 
 # the zeros of z in x (all of them in [lo, hi] for sin and cos of a linear argument)
-function _zeros_in(z::Sym, x::Sym, lo::Sym, hi::Sym)
+function _zeros_in(z::Sym, x::Sym, lo::Sym, hi::Sym)::Vector{Sym}
     # none, by bounds: 1 + t^2 sin(t)^2 ≥ 1 (#27139)
     _sign_on(z, x, _num_end(lo, -Inf), _num_end(hi, Inf)) === nothing || return Sym[]
     if z.kind == FN && z.name in (:sin, :cos) && length(z.args) == 1
@@ -1549,7 +1549,7 @@ function _zeros_in(z::Sym, x::Sym, lo::Sym, hi::Sym)
 end
 
 # a limit of integration as a Float64, or `inf` when it is symbolic
-function _num_end(e::Sym, inf::Float64)
+function _num_end(e::Sym, inf::Float64)::Float64
     _hassymbol(e) && return inf
     v = try N(e) catch; return inf end
     v isa Real ? Float64(v) : inf

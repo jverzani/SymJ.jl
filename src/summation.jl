@@ -525,7 +525,7 @@ end
 _infinite(v) = v isa Sym && v.kind == NUMBER && isfloat(v.num) && isinf(Float64(v.num))
 
 # a closed form, factored when that is smaller (n(n + 1)(2n + 1)/6)
-function _present(e::Sym)
+function _present(e::Sym)::Sym
     s = simplify(e)
     f = try factor(expand(s)) catch; s end
     _nodes(f) <= _nodes(s) ? f : s
@@ -1565,7 +1565,7 @@ function _telescope(f::Sym, k::Sym, a::Sym, b::Sym)::Union{Nothing,Sym}
     simplify(out)
 end
 
-function _harmonic_combine(e::Sym)
+function _harmonic_combine(e::Sym)::Sym
     hs = Sym[]
     _collect_fn!(hs, e, :harmonic)
     length(hs) <= 1 && return _present(e)

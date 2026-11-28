@@ -603,7 +603,7 @@ function _integer_hull(S::SymSet)
     end
     SymSet(out)
 end
-function _intbound(e::Sym, closed::Bool, lower::Bool)
+function _intbound(e::Sym, closed::Bool, lower::Bool)::BigInt
     v = e.kind == NUMBER && isexact(e.num) ? Rational{BigInt}(_numerator(e.num), _denominator(e.num)) :
         _rv(e)
     n = lower ? ceil(BigInt, v) : floor(BigInt, v)
