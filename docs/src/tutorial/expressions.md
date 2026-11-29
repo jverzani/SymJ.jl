@@ -496,14 +496,15 @@ refine(sin(x + 2n*Sym(π)); assume = @assume(n in Integers))
 The transformations `simplify` tries are also available on their own,
 unexported: `SymJ.simplify_rational`, `SymJ.simplify_powers`,
 `SymJ.simplify_trig`, `SymJ.simplify_hyperbolic`, `SymJ.simplify_log`,
-`SymJ.simplify_radicals` and `SymJ.simplify_gamma`. `SymJ.radsimp` writes an
-expression with a denominator free of radicals, whatever the size:
+`SymJ.simplify_radicals` and `SymJ.simplify_gamma`. `SymJ.simplify_denominator`
+(SymPy's `radsimp`, also available under that name) writes an expression with a
+denominator free of radicals, whatever the size:
 
 ```@example tut
 (
-SymJ.radsimp(1 / (1 + sqrt(Sym(2)) + sqrt(Sym(3)))),
-SymJ.radsimp(1 / (1 + Sym(2)^(Sym(1)//3))),
-SymJ.radsimp(1 / (sqrt(x) + 1))
+SymJ.simplify_denominator(1 / (1 + sqrt(Sym(2)) + sqrt(Sym(3)))),
+SymJ.simplify_denominator(1 / (1 + Sym(2)^(Sym(1)//3))),
+SymJ.simplify_denominator(1 / (sqrt(x) + 1))
 )
 ```
 

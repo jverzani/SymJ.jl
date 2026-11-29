@@ -460,9 +460,10 @@ end
     @test simplify(dn^2 - (19 + 3sqrt(Sym(2)) + 6sqrt(Sym(3)) - sqrt(Sym(10)))) == 0
 end
 
-@testset "radsimp" begin
+@testset "simplify_denominator" begin
     @syms a
-    rs = SymJ.radsimp
+    rs = SymJ.simplify_denominator
+    @test SymJ.radsimp === SymJ.simplify_denominator             # SymPy's name
     @test rs(1 / (1 + sqrt(Sym(2)))) == sqrt(Sym(2)) - 1
     @test rs(1 / (1 + Sym(2)^(Sym(1) // 3))) == (1 - Sym(2)^(Sym(1) // 3) + Sym(2)^(Sym(2) // 3)) / 3
     @test rs(1 / (a + IM)) == (a - IM) / (a^2 + 1)

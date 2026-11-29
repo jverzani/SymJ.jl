@@ -1,22 +1,23 @@
-# radsimp: denominators free of radicals
+# simplify_denominator (radsimp): denominators free of radicals
 
 """
-    SymJ.radsimp(ex)
+    SymJ.simplify_denominator(ex)
 
 `ex` as a quotient whose denominator has no radicals (and no `im`, which is `(-1)^(1/2)`):
 the numerator and denominator are multiplied by a cofactor of the denominator, one group
 of radicals of one base at a time. Radicals inside function arguments are left alone, and
 so is an expression without radicals in its denominator. Unlike [`simplify`](@ref), the
-result is not chosen for its size.
+result is not chosen for its size. Also available as `SymJ.radsimp`, SymPy's name.
 
 ```julia
-SymJ.radsimp(1 / (1 + sqrt(Sym(2))))                  # sqrt(2) - 1
-SymJ.radsimp(1 / (2^(Sym(1)//3) + 2^(Sym(1)//4)))     # no radicals below
-SymJ.radsimp((1 + sqrt(Sym(3))*im) / (1 + (2 + sqrt(Sym(3)))*im))
-SymJ.radsimp(1 / (sqrt(x) + 1))                       # (1 - √x)/(1 - x)
+SymJ.simplify_denominator(1 / (1 + sqrt(Sym(2))))                  # sqrt(2) - 1
+SymJ.simplify_denominator(1 / (2^(Sym(1)//3) + 2^(Sym(1)//4)))     # no radicals below
+SymJ.simplify_denominator((1 + sqrt(Sym(3))*im) / (1 + (2 + sqrt(Sym(3)))*im))
+SymJ.simplify_denominator(1 / (sqrt(x) + 1))                       # (1 - √x)/(1 - x)
 ```
 """
-radsimp(ex) = _radsimp(Sym(ex), _RADSIMP_MAXL)
+simplify_denominator(ex) = _radsimp(Sym(ex), _RADSIMP_MAXL)
+const radsimp = simplify_denominator
 # (maxL: the largest group of radicals of one base, b^(1/L) for L ≤ maxL, eliminated)
 function _radsimp(e::Sym, maxL::Int)
     n, d = numer_denom(e)

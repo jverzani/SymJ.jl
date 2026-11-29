@@ -601,7 +601,7 @@ Two canonical-form additions came with it:
   sums of several surds denest recursively in the multiquadratic field `Q(√p₁, …, √pₖ)`
   of their primes: with `b = A + B√p` (`A`, `B` free of `√p`), `√b = √((A + C)/2) ±
   √((A − C)/2)` when the norm `A² − pB²` has a square root `C` in the field.
-- **`radsimp`** clears radicals (and `im = (-1)^(1/2)`) from a denominator one base at a
+- **`simplify_denominator`** (`radsimp`) clears radicals (and `im = (-1)^(1/2)`) from a denominator one base at a
   time, outermost first. With `t = b^(1/L)` for the base's radicals, the denominator is
   a polynomial `d(t)` modulo `t^L − b`; its multiplication matrix `M` has determinant
   the norm `N`, free of `t`, and the first column of `adj(M)` is a cofactor `g(t)` with

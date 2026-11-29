@@ -13,7 +13,7 @@ const _COMMANDS = (
     :fresnels, :fresnelc, :gradient, :jacobian, :hessian, :divergence, :curl, :laplacian,
     # numbers, simplification and rewriting
     :evalf, :nsimplify, :unwrap_const, :rewrite, :expand_trig, :expand_log, :together,
-    :horner, :gather, :cse, :decompose, :radsimp, :simplify_trig, :simplify_hyperbolic,
+    :horner, :gather, :cse, :decompose, :radsimp, :simplify_denominator, :simplify_trig, :simplify_hyperbolic,
     :simplify_log, :simplify_powers, :simplify_radicals, :simplify_rational, :simplify_gamma,
     # expressions and polynomials
     :isconstant, :coeff, :numer_denom, :lambdify_expr, :minimal_polynomial,
