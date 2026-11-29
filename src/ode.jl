@@ -2137,14 +2137,17 @@ function _ode_lie2(P::_ODE, Cs)
     ω = _ode_tidy(-subs(P.F, Y2 => ZERO) / a)
     _nodes(ω) > 150 && return nothing
     tried = Tuple{Sym,Sym}[]
-    fallback = nothing             # an answer with an unevaluated integral, if no other
+    # an answer with an unevaluated integral, or through lambertw (whose principal branch
+    # gives part of the family only), if no other
+    fallback = nothing
     for d in 1:2
         for (ξ, η) in _lie2_polynomial(ω, x, Y0, Y1, d)
             any(t -> _eq(t[1], ξ) && _eq(t[2], η), tried) && continue
             push!(tried, (ξ, η))
-            r = try _lie2_reduce(P, ω, ξ, η, Cs) catch err; err isa InterruptException && rethrow(); nothing end
+            partial = Ref(false)
+            r = try _lie2_reduce(P, ω, ξ, η, Cs; partial) catch err; err isa InterruptException && rethrow(); nothing end
             r === nothing && continue
-            _lie2_unevaluated(r) || return r
+            (_lie2_unevaluated(r) || partial[]) || return r
             fallback === nothing && (fallback = r)
         end
     end
@@ -2218,7 +2221,7 @@ end
 # the order reduced by the symmetry (ξ, η): canonical coordinates (r, s), v = ds/dr =
 # (s_x + s_y p)/(r_x + r_y p), v' = (v_x + v_y p + v_p ω)/(r_x + r_y p) = Ω(r, v);
 # its solution v = g(r, C1) (or φ(r, v) = C1 with one solution for v), s - ∫ g dr = C2
-function _lie2_reduce(P::_ODE, ω::Sym, ξ::Sym, η::Sym, Cs)
+function _lie2_reduce(P::_ODE, ω::Sym, ξ::Sym, η::Sym, Cs; partial::Ref{Bool} = Ref(false))
     Y0, Y1 = P.ys[1], P.ys[2]
     x = P.x
     R = Sym(:_lie_R)
@@ -2252,6 +2255,7 @@ function _lie2_reduce(P::_ODE, ω::Sym, ξ::Sym, η::Sym, Cs)
     end
     out = Tuple{Symbol,Sym}[]
     unevaluated = Tuple{Symbol,Sym}[]
+    viaW = Tuple{Symbol,Sym}[]
     for gi in gs
         # (in closed form, or a definite integral: y'' = y'/x + y³/x⁴ and Lane–Emden's n = 5
         # are elliptic; those go in `unevaluated`)
@@ -2262,15 +2266,22 @@ function _lie2_reduce(P::_ODE, ω::Sym, ξ::Sym, η::Sym, Cs)
             push!(unevaluated, (:implicit, S))
             continue
         end
+        # (through lambertw: its principal branch, real for arguments ≥ -1/e only, gives
+        # part of the family; x²y y'' = (y - xy')² by ξ = x was -C1 x e^(-C2 - e^C2/x - 1),
+        # the e^(-c/x) with c > 0 only, once ∫ dR/(R - e^(-C1 - W(-e^(-C1-1)/R) - 1)) was
+        # done)
+        dest = _hasfn(gi, :lambertw) || _hasfn(G, :lambertw) ? viaW : out
         ys = try _solve_generic(S ~ Cs[2], Y0) catch; Sym[] end
         if ys isa AbstractVector && !(ys isa Cases) && length(ys) == 1 && !has(ys[1], Y0)
-            push!(out, (:explicit, _ode_absorb(_ode_tidy(ys[1]), Cs)))
+            push!(dest, (:explicit, _ode_absorb(_ode_tidy(ys[1]), Cs)))
         else
-            push!(out, (:implicit, S))
+            push!(dest, (:implicit, S))
         end
     end
     # (branches in closed form when there are any: x²y y'' = (y - xy')² has one, and one
-    # with an integral of a lambertw)
+    # with an integral of a lambertw); else through lambertw, flagged so a symmetry with
+    # no lambertw is preferred
+    isempty(out) && !isempty(viaW) && (out = viaW; partial[] = true)
     isempty(out) && (out = unevaluated)
     isempty(out) ? nothing : length(out) == 1 ? out[1] : (:several, out)
 end
