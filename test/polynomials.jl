@@ -330,7 +330,7 @@ end
     @test iszero(cancel(cancel((x + s2 * y) / (x^2 - 2y^2)) - 1 / (x - s2 * y)))
     @test cancel(1 / (x - s2)) == 1 / (x - s2)                     # not (x + √2)/(x² - 2)
     @test cancel((x + s2) / (x^2 + 1)) == (x + s2) / (x^2 + 1)
-    @test cancel((sqrt(x) + 1) / (x - 1)) == (sqrt(x) + 1) / (x - 1)  # sqrt(x) is no number
+    @test cancel((sqrt(x) + 1) / (x - 1)) == 1 / (sqrt(x) - 1)  # x = sqrt(x)^2
     @test numer_denom(x / y + 1) == (x + y, y)
     @test numer_denom(3x / 4) == (3x, Sym(4))
     @test numer_denom(1 / sqrt(x)) == (Sym(1), sqrt(x))
@@ -347,7 +347,14 @@ end
     @test cancel((x / 2 + 1) / (x + 2)) == Sym(1 // 2)
     @test cancel(x * (x + 1)) == x^2 + x                   # polynomials come back expanded
     @test cancel((sin(x)^2 - 1) / (sin(x) + 1)) == sin(x) - 1
-    @test cancel((x - 1) / (sqrt(x) - 1)) == (x - 1) / (sqrt(x) - 1)  # radicals are independent
+    # powers of one base, rational exponents: of one generator (x^(1/4) for x, x^(5/4), ...)
+    @test cancel((x - 1) / (sqrt(x) - 1)) == sqrt(x) + 1
+    @test cancel((x^(Sym(5)/4) + x^(Sym(9)/4)) / (x^2 + x)) == x^(Sym(1)/4)
+    @test cancel((x^(Sym(1)/3) - 1) / (x - 1)) == 1 / (x^(Sym(2)/3) + x^(Sym(1)/3) + 1)
+    @test cancel((x^(Sym(2)/3) - sqrt(x)) / x^(Sym(1)/6)) == sqrt(x) - x^(Sym(1)/3)
+    @test cancel((y^(Sym(3)/2) - x^(Sym(3)/2)) / (sqrt(y) - sqrt(x))) == x + y + sqrt(x) * sqrt(y)
+    @test cancel(sqrt(-x) / x) == sqrt(-x) / x              # different bases
+    @test SymJ.has(cancel((x - 1) / (x^(Sym(1) // 50000000000) - 1)), x^(Sym(1) // 50000000000))   # w^(5⋅10¹⁰): apart
     @test cancel(x / (x + 0.5)) == x / (x + 0.5)           # floats: unchanged
     @test cancel(Sym(3) / 6) == Sym(1 // 2)
     @test cancel(2) == Sym(2)

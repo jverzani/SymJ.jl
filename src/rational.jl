@@ -101,8 +101,10 @@ polynomial input comes back expanded.
 
 Symbols, function applications such as `sin(x)`, and non-integer powers such as
 `sqrt(x)` are treated as independent variables. This is always valid, but relations
-among them are not used: `(x - 1)/(sqrt(x) - 1)` is not reduced to `sqrt(x) + 1`. The
-exception is square roots of rational numbers, whose squares are known: a common factor
+among them are mostly not used. Powers of one base with exponents that are rational
+multiples of each other are powers of one generator: `x`, `sqrt(x)` and `x^(5/4)` of
+`x^(1/4)`, so `(x - 1)/(sqrt(x) - 1)` is `sqrt(x) + 1`; `exp(2x)` and `exp(x)` of
+`exp(x)`. Another exception is square roots of rational numbers, whose squares are known: a common factor
 through them is cancelled, as in `cancel((x^2 + 2sqrt(2)x + 2)/(x + sqrt(2))) ==
 x + sqrt(2)`.
 Expressions with floating point coefficients are returned unchanged.
@@ -182,22 +184,34 @@ function together(ex::Sym)::Sym
 end
 together(x::Number) = Sym(x)
 
-# atoms b^e₁, b^e₂, … (symbolic exponents, eᵢ/e₁ rational) as wᵏⁱ for one fresh w = b^g:
-# (substitutions there, and back), or nothing when no base has two such powers
+# atoms b^e₁, b^e₂, … with eᵢ/e₁ rational, as wᵏⁱ for one fresh w = b^g: symbolic
+# exponents (exp(2x), exp(x)), or numbers, b itself among them (b, b^(5/4), b^(9/4) as
+# w⁴, w⁵, w⁹ for w = b^(1/4), as (b^(1/4))^k = b^(k/4) for principal powers; for numbers
+# b, square roots are `_cancel_radicals`'). (substitutions there, and back), or nothing
+# when no base has two such powers
 function _common_generator_subs(atoms)
-    groups = Dict{Sym,Vector{Sym}}()
+    groups = Dict{Tuple{Sym,Bool},Vector{Sym}}()
     for a in atoms
         # (constant exponents too, not numbers: exp(1 + i) and exp(-1 - i); SymPy #6932)
-        a.kind == POW && a.args[2].kind != NUMBER || continue
-        push!(get!(groups, a.args[1], Sym[]), a)
+        a.kind == POW || continue
+        num = a.args[2].kind == NUMBER
+        num && (a.args[1].kind == NUMBER || !isexact(a.args[2].num)) && continue
+        push!(get!(groups, (a.args[1], num), Sym[]), a)
+    end
+    for ((b, num), as) in groups
+        num && b in atoms && push!(as, b)
     end
     fwd, back = Pair{Sym,Sym}[], Pair{Sym,Sym}[]
-    for (b, as) in groups
+    expo(a, b) = _eq(a, b) ? ONE : a.args[2]
+    for ((b, _), as) in groups
         length(as) >= 2 || continue
-        e1 = as[1].args[2]
-        rs = [cancel(a.args[2] / e1) for a in as]
+        e1 = expo(as[1], b)
+        rs = [cancel(expo(a, b) / e1) for a in as]
         all(r -> r.kind == NUMBER && isexact(r.num), rs) || continue
         L = reduce(lcm, (_denominator(r.num) for r in rs); init = 1)
+        # (not for powers of w past 1000, as x and x^(1/50000000000): a gcd in such
+        # degrees is out of reach, they stay apart)
+        all(r -> abs(r.num * L) <= 1000, rs) || continue
         w = Sym(Symbol("_cgen", objectid(b)))
         for (a, r) in zip(as, rs)
             push!(fwd, a => w^(r * L))

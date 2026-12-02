@@ -312,7 +312,12 @@ variables are the expression's atoms: symbols, but also function applications an
 non-integer powers. Treating `sin(x)` as an independent variable is always sound, since
 a polynomial identity in it remains true after substituting back. So
 `cancel((sin(x)^2 - 1)/(sin(x) + 1))` is `sin(x) - 1`. The price is that relations
-among atoms are not used: `(x - 1)/(sqrt(x) - 1)` is not reduced.
+among atoms are not used: `(1 - cos(x)^2)/sin(x)` is not reduced to `sin(x)`.
+
+Powers of one base whose exponents are rational multiples of each other are the
+exception: `exp(2x)` and `exp(x)`, or `x`, `sqrt(x)` and `x^(5/4)`, are taken as powers
+of one generator (`exp(x)`; `x^(1/4)`), since `(x^(1/4))^k = x^(k/4)` for principal
+powers. So `(x - 1)/(sqrt(x) - 1)` is `sqrt(x) + 1`.
 
 Square roots of rational numbers are the exception, since `sqrt(2)^2 = 2` is known.
 When the denominator involves them, both sides are multiplied by the denominator's other
