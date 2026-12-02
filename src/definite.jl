@@ -168,7 +168,17 @@ function _definite_integral(f, xab::Tuple, assume, antider; principal_value::Boo
             # failing both, a known definite integral (no antiderivative needed)
             try
                 try
-                    _definite(g, x, l, h, antider, A, principal_value)
+                    w = _definite(g, x, l, h, antider, A, principal_value)
+                    # a float for an exact integral (an antiderivative in polylogarithms at
+                    # algebraic points, evaluated numerically): an exact value by x → a + b - x
+                    # where that applies (∫₀^π x sin x/(1 + cos² x) = π²/4 once RischIntegrate
+                    # found the polylogarithms; SymPy #16396)
+                    if w isa Sym && !_isexactex(w) && _isexactex(g) && !_hassymbol(l) && !_hassymbol(h) &&
+                       !_isinfpt(l) && !_isinfpt(h)
+                        e = try _definite_reflect(g, x, l, h, antider, A, principal_value, 1) catch err; err isa InterruptException && rethrow(); nothing end
+                        e isa Sym && _isexactex(e) && (w = e)
+                    end
+                    w
                 catch err
                     err isa InterruptException && rethrow()
                     s = try simplify(g) catch; rethrow(err) end
@@ -1947,6 +1957,23 @@ function _definite_known_logtrig(g::Sym, x::Sym, l::Sym, h::Sym)
     nothing
 end
 
+# x q(x) over a finite [a, b] with q(a + b - x) = q(x): (a + b)/2 ∫ q (x → a + b - x);
+# nothing when g is not of that form or ∫ q is not found
+function _definite_reflect(g::Sym, x::Sym, l::Sym, h::Sym, antider, A, pv::Bool, depth::Int)
+    (g.kind == MUL && any(i -> _eq(g.args[i], x) && _isone(g.exps[i]), eachindex(g.args))) || return nothing
+    q = g / x
+    s = expand(l + h)
+    has(q, x) || return nothing
+    (try iszero(simplify(subs(q, x => s - x) - q)) catch err; err isa InterruptException && rethrow(); false end) || return nothing
+    w = try
+        _definite(q, x, l, h, antider, A, pv)
+    catch err
+        err isa InterruptException && rethrow()
+        _definite_fallback(q, x, l, h, antider, A, pv, depth - 1)
+    end
+    w isa Sym ? simplify(s / 2 * w) : nothing
+end
+
 function _definite_fallback(g::Sym, x::Sym, l::Sym, h::Sym, antider, A, pv::Bool, depth::Int)
     line = _isinfpt(l) && _infsign(l) < 0 && _isinfpt(h) && _infsign(h) > 0
     half = iszero(l) && _isinfpt(h) && _infsign(h) > 0
@@ -1965,20 +1992,8 @@ function _definite_fallback(g::Sym, x::Sym, l::Sym, h::Sym, antider, A, pv::Bool
     if !_isinfpt(l) && !_isinfpt(h) && !_hassymbol(l) && !_hassymbol(h) && depth >= 1
         v = _definite_known_logtrig(g, x, l, h)
         v === nothing || return v
-        if g.kind == MUL && any(i -> _eq(g.args[i], x) && _isone(g.exps[i]), eachindex(g.args))
-            q = g / x
-            s = expand(l + h)
-            sym = has(q, x) && (try iszero(simplify(subs(q, x => s - x) - q)) catch err; err isa InterruptException && rethrow(); false end)
-            if sym
-                w = try
-                    _definite(q, x, l, h, antider, A, pv)
-                catch err
-                    err isa InterruptException && rethrow()
-                    _definite_fallback(q, x, l, h, antider, A, pv, depth - 1)
-                end
-                w isa Sym && return simplify(s / 2 * w)
-            end
-        end
+        w = _definite_reflect(g, x, l, h, antider, A, pv, depth)
+        w === nothing || return w
     end
     # over (-∞, ∞): ∫₀^∞ (f(x) + f(-x)) dx when that sum is simpler (e^(-x²)/(1 + eˣ) has
     # the even part e^(-x²): √π/2; SymPy #19175)
