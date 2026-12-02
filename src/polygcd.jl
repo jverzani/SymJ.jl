@@ -134,6 +134,34 @@ function _gcd_constant_quick(a::Poly{C}, b::Poly{C}) where {C}
     nothing
 end
 
+# gcd(p, c·m), m a monomial, of integer polynomials: gcd(c, the content of p) times each
+# generator of m to the least of its powers in m and in p's terms, in O(terms) (cancel's
+# commonest case, a denominator that is a product of powers; the PRS on such a pair, in
+# BigInt words, ran for hours). nothing unless one argument is a single nonzero term.
+function _gcd_one_term(p::Poly{C}, q::Poly{C}) where {C}
+    (iszero(p) || iszero(q)) && return nothing
+    length(p.monos) == 1 || ((p, q) = (q, p))
+    length(p.monos) == 1 || return nothing
+    n, L = length(p.gens), p.layout
+    M = eltype(p.monos)
+    m = zero(M)
+    for i in 1:n
+        e = _exponent(p.monos[1], L, n, i)
+        e == 0 && continue
+        for t in q.monos
+            e = min(e, _exponent(t, L, n, i))
+            e == 0 && break
+        end
+        e > 0 && (m |= M(e) << _shift(L, n, i))
+    end
+    c = big(_numerator(p.coefs[1]))
+    for a in q.coefs
+        isone(abs(c)) && break
+        c = gcd(c, big(_numerator(a)))
+    end
+    Poly{C}(p.gens, L, [m], [SymNumber(abs(c))])
+end
+
 function _integer_scaled(p::Poly{SymNumber})
     any(isfloat, p.coefs) && throw(ArgumentError("gcd is not defined for floating point coefficients"))
     all(_isint, p.coefs) && return p
@@ -177,8 +205,10 @@ Base.gcd(p::Poly{SymNumber}, q::Poly{SymNumber}; method::Symbol = :auto) =
 function _gcd_poly(p::Poly{SymNumber}, q::Poly{SymNumber}; method::Symbol = :auto)
     _check_gcd_method(method)
     p, q = _unify(p, q)
-    # the modular gcd works on UInt64 and UInt128 words; BigInt ones take the PRS
-    g = _monotype(p) !== BigInt ?
+    # a monomial argument needs no algorithm; the modular gcd works on UInt64 and UInt128
+    # words, BigInt ones take the PRS
+    gm = _gcd_one_term(_integer_scaled(p), _integer_scaled(q))
+    g = gm !== nothing ? gm : _monotype(p) !== BigInt ?
         _gcd_modular(_integer_scaled(p), _integer_scaled(q);
                      sparse = method === :zippel || (method === :auto && _use_zippel(p, q))) :
         _gcd(_integer_scaled(p), _integer_scaled(q))

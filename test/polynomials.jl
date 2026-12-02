@@ -112,6 +112,26 @@
     @test Poly(g[1]^100 * g[2] * g[3], g...) == Poly(g[1]^100 * g[2], g...) * Poly(g[3], g...)
     @test diff(Poly(g[1]^30, g...), g[1]) == Poly(30 * g[1]^29, g...)
     @test gcd(Poly(g[1]^20 - 1, g...), Poly(g[1]^10 - 1, g...)) == Poly(g[1]^10 - 1, g...)
+    # one high degree joining many low ones past a UInt64: UInt128 words, fields sized to
+    # the degrees (a floor on every field made them BigInt, and the gcd ran for hours)
+    g31 = [Sym(Symbol(:v, i)) for i in 1:31]
+    pw = Poly(g31[1]^10 + prod(g31[2:31])^2 + g31[3], g31...)      # 4 + 30·2 bits
+    qw = Poly(g31[1]^40 * g31[2] + 1, g31...)                       # 6 bits for v1: 66
+    @test SymJ._monotype(pw) === UInt64
+    @test SymJ._monotype(qw) === UInt64
+    @test isone(gcd(pw, qw))
+    @test SymJ._monotype(gcd(pw, qw)) === UInt128
+    rw = Poly(g31[3] + g31[4], g31...)
+    pr, qr = Poly(expand(Sym(pw) * Sym(rw)), g31...), Poly(expand(Sym(qw) * Sym(rw)), g31...)
+    @test gcd(pr, qr; method = :dense) == rw
+    @test gcd(pr, qr; method = :zippel) == rw
+    # a single-term argument: no algorithm
+    @test gcd(Poly(6 * g[1]^3 * g[2] + 4 * g[1]^2 * g[2]^2, g...), Poly(10 * g[1]^5 * g[2]^3, g...)) ==
+          Poly(2 * g[1]^2 * g[2], g...)
+    @test gcd(Poly(-6 * g[1]^3, g...), Poly(g[1]^2 * g[2] - 4 * g[1]^5, g...)) == Poly(g[1]^2, g...)
+    @test gcd(Poly(g[1]^2 / 2 + g[1], g...), Poly(3 * g[1]^4, g...)) == Poly(g[1], g...)
+    @test gcd(Poly(4 * g[1]^30, g...), Poly(6 * g[1]^2 + 6 * g[1]^(2^40) * g[2]^20, g...)) ==
+          Poly(2 * g[1]^2, g...)
     # division whose remainder outgrows the inputs' degrees (x^k by x + y^5)
     qd, rd = divrem(Poly(g[1]^4, g...), Poly(g[1] + g[2]^5, g...))
     @test rd == Poly(g[2]^20, g...) && qd * Poly(g[1] + g[2]^5, g...) + rd == Poly(g[1]^4, g...)
