@@ -155,10 +155,16 @@ struct _PNode
     lits::Vector{Sym}        # a sum's or product's parts without slots
     slots::Vector{_PNode}    # a sum's or product's slots
     divides::Bool            # a product's coefficient divides into its slots
+    optional::Bool           # a product ~!b*t, t literal: as a sum's term, absent when b = 0
+    need::Int                # a sum's terms or a product's factors a subject needs at least
 end
-_PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
-    lits = Sym[], slots = _PNode[], divides = false) =
-    _PNode(kind, sym, name, flavor, pred, num, kids, lits, slots, divides)
+function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
+             lits = Sym[], slots = _PNode[], divides = false)
+    optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
+    need = kind == _P_ADD || kind == _P_MUL ?
+        length(lits) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
+    _PNode(kind, sym, name, flavor, pred, num, kids, lits, slots, divides, optional, need)
+end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
 
@@ -435,13 +441,10 @@ function _quickfail(p::_PNode, s::Sym)
     K == _P_POW && return !(s.kind == POW || (p.kids[2].kind == _P_SLOT && p.kids[2].flavor in (_SL_ONE, _SL_DEF)) ||
                             (_recip_pat(p) && s.kind == NUMBER))
     if K == _P_ADD || K == _P_MUL
-        # (a sum's term ~!b*t may be absent: b = 0)
-        need = length(p.lits) + count(q -> !(K == _P_ADD && q.kind == _P_MUL && length(_slotnames!(Set{Symbol}(), q.sym)) == 1 &&
-                                                any(sl -> sl.flavor == _SL_DEF, q.slots)), p.kids) +
-               count(sl -> !_zero_ok(sl), p.slots)
+        # (p.need, set when p is compiled: a sum's term ~!b*t may be absent, b = 0)
         have = K == _P_ADD ? (s.kind == ADD ? length(s.args) + (s.num != N0) : !iszero(s)) :
             (s.kind == MUL ? length(s.args) + 1 : 2)   # a product's coefficient may be an element
-        return have < need
+        return have < p.need
     end
     false
 end
@@ -515,7 +518,7 @@ function _pm_others(p::_PNode, i::Int, s::Sym, elems::Vector{Sym}, used::BitVect
         d = findfirst(sl -> sl.flavor == _SL_DEF && _getb(B, sl.name) === nothing, q.slots)
         if d !== nothing
             dn = q.slots[d].name
-            isempty(setdiff(_slotnames!(Set{Symbol}(), q.sym), Set([dn]))) &&
+            q.optional &&   # (dn the only slot)
                 _bind(B, dn, ZERO, q.slots[d].pred, _gothers(p, i + 1, s, elems, used, k)) && return true
         end
     end
