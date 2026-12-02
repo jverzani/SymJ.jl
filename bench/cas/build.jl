@@ -3,10 +3,11 @@
 const HERE = @__DIR__
 const RESULTS = joinpath(HERE, "results")
 const SYSTEMS = [
-    ("symj", "SymJ", "with GruntzLimit (limits) and RischIntegrate (integrals)"),
+    ("symj", "SymJ", "with GruntzLimit (limits) and SymJIntegrate (integrals: RischIntegrate and SymJOSR)"),
     ("symbolics", "Symbolics", "SymbolicUtils terms; GruntzLimit and RischIntegrate as for SymJ"),
     ("sympy", "SymPy", "through SymPyPythonCall"),
     ("giac", "Giac", "through Giac.jl"),
+    ("rssn", "RSSN", "a Rust CAS, through its Julia bindings"),
 ]
 
 # a small JSON writer, enough for the page's data
