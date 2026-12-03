@@ -92,6 +92,25 @@ function _poly_atoms!(s::Set{Sym}, ex::Sym)
     true
 end
 
+# ex with its polynomial atoms (as `_poly_atoms!` finds them) replaced through D, and
+# nothing inside them
+function _replace_atoms(ex::Sym, D::Dict{Sym,Sym})::Sym
+    k = ex.kind
+    k == NUMBER && return ex
+    if k == ADD
+        return Sym(ex.num) + sum(Sym(c) * _replace_atoms(a, D) for (c, a) in zip(ex.coefs, ex.args))
+    elseif k == MUL
+        out = Sym(ex.num)
+        for (b, e) in zip(ex.args, ex.exps)
+            out *= _nonneg_int(e) ? _replace_atoms(b, D)^e : get(D, _mkpow(b, e), _mkpow(b, e))
+        end
+        return out
+    elseif k == POW && _nonneg_int(ex.args[2])
+        return _replace_atoms(ex.args[1], D)^ex.args[2]
+    end
+    get(D, ex, ex)
+end
+
 """
     cancel(ex; gcd_method = :auto)
 
@@ -127,7 +146,7 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     # nested fractions whose common numerator would expand to millions of terms (a
     # circuit's transfer function: 16M; SymPy #24537): over the lcm of the denominators,
     # level by level, the denominators kept factored
-    if _expansion_estimate(n) > 1e5
+    if estimate_expand_size(n) > 1e5
         r = _together_lcm(ex)
         r === nothing || ((n, d) = r)
     end
@@ -139,7 +158,11 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     sub = _common_generator_subs(atoms)
     if sub !== nothing
         fwd, back = sub
-        r = _cancel(subs(n, fwd...) / subs(d, fwd...); gcd_method)
+        # (the atoms replaced where _poly_atoms! found them, not inside other atoms: subs
+        # put a = w^4 into (c/a)^(1/4), and a^(1/4) came back as (w^4)^(1/4), a new
+        # generator duplicating w, so degrees past 100 and a gcd of minutes)
+        D = Dict{Sym,Sym}(fwd)
+        r = _cancel(_replace_atoms(n, D) / _replace_atoms(d, D); gcd_method)
         return subs(r, back...)
     end
     # square roots of rationals last: the leading coefficient, and so the sign

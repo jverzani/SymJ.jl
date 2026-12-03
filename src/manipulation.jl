@@ -883,6 +883,8 @@ end
 
 Distribute products and positive integer powers over sums. Expressions that are
 polynomials with numeric coefficients in their symbols are expanded through [`Poly`](@ref).
+The result can be very large; [`SymJ.estimate_expand_size`](@ref) estimates its number of
+terms first, without expanding.
 """
 function expand(ex::Sym)::Sym
     if ex.kind == MUL || ex.kind == POW || ex.kind == ADD

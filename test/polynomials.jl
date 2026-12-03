@@ -354,6 +354,11 @@ end
     @test cancel((x^(Sym(2)/3) - sqrt(x)) / x^(Sym(1)/6)) == sqrt(x) - x^(Sym(1)/3)
     @test cancel((y^(Sym(3)/2) - x^(Sym(3)/2)) / (sqrt(y) - sqrt(x))) == x + y + sqrt(x) * sqrt(y)
     @test cancel(sqrt(-x) / x) == sqrt(-x) / x              # different bases
+    # the merged powers replaced as atoms, not inside others ((y/x)^(1/4), sqrt(x + 1))
+    @syms w
+    @test SymJ._replace_atoms(sqrt(x + 1) * x + (y / x)^(Sym(1) // 4) * x^2, Dict{Sym,Sym}(x => w^4)) ==
+          sqrt(x + 1) * w^4 + (y / x)^(Sym(1) // 4) * w^8
+    @test cancel((x^(Sym(5) // 4) + x * sqrt(x + 1)) / x) == x^(Sym(1) // 4) + sqrt(x + 1)
     @test SymJ.has(cancel((x - 1) / (x^(Sym(1) // 50000000000) - 1)), x^(Sym(1) // 50000000000))   # w^(5⋅10¹⁰): apart
     @test cancel(x / (x + 0.5)) == x / (x + 0.5)           # floats: unchanged
     @test cancel(Sym(3) / 6) == Sym(1 // 2)
