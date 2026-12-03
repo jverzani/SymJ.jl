@@ -112,7 +112,7 @@ function _replace_atoms(ex::Sym, D::Dict{Sym,Sym})::Sym
 end
 
 """
-    cancel(ex; gcd_method = :auto)
+    cancel(ex; gcd_method = :auto, maxtime = nothing)
 
 Write `ex` as `p/q` with `p` and `q` expanded polynomials that have no common factor.
 `q` has a positive leading coefficient and the integer content is shared out, so a
@@ -128,6 +128,9 @@ through them is cancelled, as in `cancel((x^2 + 2sqrt(2)x + 2)/(x + sqrt(2))) ==
 x + sqrt(2)`.
 Expressions with floating point coefficients are returned unchanged.
 `gcd_method` (`:auto`, `:dense` or `:zippel`; see [`gcd`](@ref)) chooses the gcd method.
+`maxtime = s` limits the work to about `s` seconds; when that runs out `ex` is returned
+unchanged (nothing cancelled, always a correct answer). See [`SymJ.with_time_limit`](@ref)
+for a limit on a larger computation.
 
 ```julia
 cancel((x^2 - 1)/(x + 1))                  # x - 1
@@ -135,7 +138,15 @@ cancel(1/x + 1/x^2)                        # (x + 1)/x^2
 cancel((sin(x)^2 - 1)/(sin(x) + 1))        # sin(x) - 1
 ```
 """
-cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym = _with_widening(_cancel, ex; gcd_method)
+function cancel(ex::Sym; gcd_method::Symbol = :auto, maxtime = nothing)::Sym
+    maxtime === nothing && return _with_widening(_cancel, ex; gcd_method)
+    try
+        with_time_limit(() -> _with_widening(_cancel, ex; gcd_method), maxtime)
+    catch err
+        err isa TimeLimitExceeded || rethrow()
+        ex
+    end
+end
 function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     _check_gcd_method(gcd_method)
     # a piecewise function: each piece cancelled (SymPy #7022)
@@ -183,7 +194,7 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     end
     Sym(P) / Sym(Q)
 end
-cancel(x::Number; gcd_method::Symbol = :auto) = Sym(x)
+cancel(x::Number; gcd_method::Symbol = :auto, maxtime = nothing) = Sym(x)
 
 """
     SymJ.together(ex)

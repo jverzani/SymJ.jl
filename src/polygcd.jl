@@ -91,6 +91,7 @@ function _gcd(a::Poly{C}, b::Poly{C}) where {C}
     pb = _isunit(cb) ? b : divexact(b, cb)
     _deg_in(pa, i) < _deg_in(pb, i) && ((pa, pb) = (pb, pa))
     while true
+        _check_deadline()
         r = _prem(pa, pb, i)
         iszero(r) && break
         if _deg_in(r, i) == 0                  # gcd of the primitive parts is 1
@@ -182,6 +183,9 @@ sparse interpolation (`method = :zippel`): much faster when the inputs have few 
 relative to their degrees, as with many variables, and slower when they are dense. The
 default `method = :auto` chooses between them by estimating the dense cost. The result
 is the same either way (it is verified by division).
+
+`maxtime = s` limits the computation to about `s` seconds, throwing
+[`SymJ.TimeLimitExceeded`](@ref) after that (see [`SymJ.with_time_limit`](@ref)).
 """
 _check_gcd_method(m::Symbol) = m in (:auto, :dense, :zippel) ? m :
     throw(ArgumentError("the gcd method must be :auto, :dense or :zippel, not :$m"))
@@ -198,8 +202,8 @@ function _use_zippel(p::Poly, q::Poly)
     est > 256 && est > 3 * max(length(p.monos), length(q.monos))
 end
 
-Base.gcd(p::Poly{SymNumber}, q::Poly{SymNumber}; method::Symbol = :auto) =
-    _with_widening(_gcd_poly, p, q; method)
+Base.gcd(p::Poly{SymNumber}, q::Poly{SymNumber}; method::Symbol = :auto, maxtime = nothing) =
+    _within(() -> _with_widening(_gcd_poly, p, q; method), maxtime)
 
 # the gcd within the packing of p and q (internal callers: type-stable)
 function _gcd_poly(p::Poly{SymNumber}, q::Poly{SymNumber}; method::Symbol = :auto)
@@ -234,15 +238,15 @@ end
 _isexactnum(a::Sym) = a.kind == NUMBER && isexact(a.num)
 
 """
-    gcd(a::Sym, b::Sym; method = :auto)
+    gcd(a::Sym, b::Sym; method = :auto, maxtime = nothing)
     lcm(a::Sym, b::Sym; method = :auto)
 
 GCD and LCM of expressions that are polynomials with numeric coefficients in their
-symbols, computed through [`Poly`](@ref); `method = :zippel` as for polynomials.
+symbols, computed through [`Poly`](@ref); `method` and `maxtime` as for polynomials.
 """
-function Base.gcd(a::Sym, b::Sym; method::Symbol = :auto)
+function Base.gcd(a::Sym, b::Sym; method::Symbol = :auto, maxtime = nothing)
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(gcd(_rat(a.num), _rat(b.num))))
-    _with_widening(() -> Sym(_gcd_poly(_poly_pair(a, b)...; method)))
+    _within(() -> _with_widening(() -> Sym(_gcd_poly(_poly_pair(a, b)...; method))), maxtime)
 end
 function Base.lcm(a::Sym, b::Sym; method::Symbol = :auto)
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(lcm(_rat(a.num), _rat(b.num))))

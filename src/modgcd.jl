@@ -347,6 +347,7 @@ function _pgcd(a::_MP{W}, b::_MP{W}, ctx::_Ctx) where {W}
     skel = nothing                     # Zippel: the support of the images
     α = Int(hash((p, k)) % UInt(p))
     for _ in 1:p
+        _check_deadline()
         α = α + 1 == p ? 0 : α + 1
         (_ueval(lca, α, p) == 0 || _ueval(lcb, α, p) == 0) && continue
         dmax = max(maximum(length, qa), maximum(length, qb), length(q))
@@ -702,6 +703,7 @@ function _gcd_modular(a::Poly{SymNumber}, b::Poly{SymNumber}; sparse::Bool = fal
     lmH = typemax(W)
     p = _MODPRIME_START + 1
     while true
+        _check_deadline()
         p = _prevprime(p)
         (lca % p == 0 || lcb % p == 0) && continue
         ctx = _Ctx(L, n, p, sparse)
