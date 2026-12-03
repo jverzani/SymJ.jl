@@ -140,6 +140,13 @@
     @test cancel(rq; maxtime = 0) === rq                       # out of time: unchanged
     @test cancel(rq; maxtime = 100) == cancel(rq)
     @test occursin("time limit", sprint(showerror, TL(2.0)))
+    # the time left, for callers with their own deadline
+    @test SymJ.time_remaining_before_limit() == Inf
+    @test 0 < SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100) <= 100
+    @test SymJ.with_time_limit(SymJ.time_remaining_before_limit, 0) == 0
+    @test SymJ.with_time_limit(() -> SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100), 5) <= 5  # the earlier one
+    # expand of a polynomial with numeric coefficients (through Poly's multinomial power)
+    @test_throws TL SymJ.with_time_limit(() -> expand((g[1] + g[2] + g[3] + g[4] + g[5] + g[6] + 7)^12), 0)
     # a single-term argument: no algorithm
     @test gcd(Poly(6 * g[1]^3 * g[2] + 4 * g[1]^2 * g[2]^2, g...), Poly(10 * g[1]^5 * g[2]^3, g...)) ==
           Poly(2 * g[1]^2 * g[2], g...)

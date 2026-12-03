@@ -50,6 +50,20 @@ function with_time_limit(f, seconds::Real)
     d < _DEADLINE[][1] ? with(f, _DEADLINE => (d, Float64(seconds))) : f()
 end
 
+"""
+    SymJ.time_remaining_before_limit()
+
+The seconds left before the time limit set by [`SymJ.with_time_limit`](@ref) (or a
+`maxtime` keyword) passes, at least 0; `Inf` when no limit is set. For packages that keep
+their own deadline and catch SymJ's errors, so they can stop at the same time:
+`deadline = min(own_deadline, time() + SymJ.time_remaining_before_limit())`. Not
+exported.
+"""
+function time_remaining_before_limit()
+    d = _DEADLINE[][1]
+    d == Inf ? Inf : max(0.0, d - time())
+end
+
 # f() under a limit of maxtime seconds (nothing: none), for the `maxtime` keywords
 _within(f, maxtime) = maxtime === nothing ? f() : with_time_limit(f, maxtime)
 
