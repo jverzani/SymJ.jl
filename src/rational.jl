@@ -92,8 +92,27 @@ function _poly_atoms!(s::Set{Sym}, ex::Sym)
     true
 end
 
+# ex with its polynomial atoms (as `_poly_atoms!` finds them) replaced through D, and
+# nothing inside them
+function _replace_atoms(ex::Sym, D::Dict{Sym,Sym})::Sym
+    k = ex.kind
+    k == NUMBER && return ex
+    if k == ADD
+        return Sym(ex.num) + sum(Sym(c) * _replace_atoms(a, D) for (c, a) in zip(ex.coefs, ex.args))
+    elseif k == MUL
+        out = Sym(ex.num)
+        for (b, e) in zip(ex.args, ex.exps)
+            out *= _nonneg_int(e) ? _replace_atoms(b, D)^e : get(D, _mkpow(b, e), _mkpow(b, e))
+        end
+        return out
+    elseif k == POW && _nonneg_int(ex.args[2])
+        return _replace_atoms(ex.args[1], D)^ex.args[2]
+    end
+    get(D, ex, ex)
+end
+
 """
-    cancel(ex; gcd_method = :auto)
+    cancel(ex; gcd_method = :auto, maxtime = nothing)
 
 Write `ex` as `p/q` with `p` and `q` expanded polynomials that have no common factor.
 `q` has a positive leading coefficient and the integer content is shared out, so a
@@ -101,12 +120,17 @@ polynomial input comes back expanded.
 
 Symbols, function applications such as `sin(x)`, and non-integer powers such as
 `sqrt(x)` are treated as independent variables. This is always valid, but relations
-among them are not used: `(x - 1)/(sqrt(x) - 1)` is not reduced to `sqrt(x) + 1`. The
-exception is square roots of rational numbers, whose squares are known: a common factor
+among them are mostly not used. Powers of one base with exponents that are rational
+multiples of each other are powers of one generator: `x`, `sqrt(x)` and `x^(5/4)` of
+`x^(1/4)`, so `(x - 1)/(sqrt(x) - 1)` is `sqrt(x) + 1`; `exp(2x)` and `exp(x)` of
+`exp(x)`. Another exception is square roots of rational numbers, whose squares are known: a common factor
 through them is cancelled, as in `cancel((x^2 + 2sqrt(2)x + 2)/(x + sqrt(2))) ==
 x + sqrt(2)`.
 Expressions with floating point coefficients are returned unchanged.
 `gcd_method` (`:auto`, `:dense` or `:zippel`; see [`gcd`](@ref)) chooses the gcd method.
+`maxtime = s` limits the work to about `s` seconds; when that runs out `ex` is returned
+unchanged (nothing cancelled, always a correct answer). See [`SymJ.with_time_limit`](@ref)
+for a limit on a larger computation.
 
 ```julia
 cancel((x^2 - 1)/(x + 1))                  # x - 1
@@ -114,7 +138,15 @@ cancel(1/x + 1/x^2)                        # (x + 1)/x^2
 cancel((sin(x)^2 - 1)/(sin(x) + 1))        # sin(x) - 1
 ```
 """
-cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym = _with_widening(_cancel, ex; gcd_method)
+function cancel(ex::Sym; gcd_method::Symbol = :auto, maxtime = nothing)::Sym
+    maxtime === nothing && return _with_widening(_cancel, ex; gcd_method)
+    try
+        with_time_limit(() -> _with_widening(_cancel, ex; gcd_method), maxtime)
+    catch err
+        err isa TimeLimitExceeded || rethrow()
+        ex
+    end
+end
 function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     _check_gcd_method(gcd_method)
     # a piecewise function: each piece cancelled (SymPy #7022)
@@ -125,7 +157,7 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     # nested fractions whose common numerator would expand to millions of terms (a
     # circuit's transfer function: 16M; SymPy #24537): over the lcm of the denominators,
     # level by level, the denominators kept factored
-    if _expansion_estimate(n) > 1e5
+    if estimate_expand_size(n) > 1e5
         r = _together_lcm(ex)
         r === nothing || ((n, d) = r)
     end
@@ -137,7 +169,11 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     sub = _common_generator_subs(atoms)
     if sub !== nothing
         fwd, back = sub
-        r = _cancel(subs(n, fwd...) / subs(d, fwd...); gcd_method)
+        # (the atoms replaced where _poly_atoms! found them, not inside other atoms: subs
+        # put a = w^4 into (c/a)^(1/4), and a^(1/4) came back as (w^4)^(1/4), a new
+        # generator duplicating w, so degrees past 100 and a gcd of minutes)
+        D = Dict{Sym,Sym}(fwd)
+        r = _cancel(_replace_atoms(n, D) / _replace_atoms(d, D); gcd_method)
         return subs(r, back...)
     end
     # square roots of rationals last: the leading coefficient, and so the sign
@@ -158,7 +194,7 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     end
     Sym(P) / Sym(Q)
 end
-cancel(x::Number; gcd_method::Symbol = :auto) = Sym(x)
+cancel(x::Number; gcd_method::Symbol = :auto, maxtime = nothing) = Sym(x)
 
 """
     SymJ.together(ex)
@@ -182,22 +218,34 @@ function together(ex::Sym)::Sym
 end
 together(x::Number) = Sym(x)
 
-# atoms b^e₁, b^e₂, … (symbolic exponents, eᵢ/e₁ rational) as wᵏⁱ for one fresh w = b^g:
-# (substitutions there, and back), or nothing when no base has two such powers
+# atoms b^e₁, b^e₂, … with eᵢ/e₁ rational, as wᵏⁱ for one fresh w = b^g: symbolic
+# exponents (exp(2x), exp(x)), or numbers, b itself among them (b, b^(5/4), b^(9/4) as
+# w⁴, w⁵, w⁹ for w = b^(1/4), as (b^(1/4))^k = b^(k/4) for principal powers; for numbers
+# b, square roots are `_cancel_radicals`'). (substitutions there, and back), or nothing
+# when no base has two such powers
 function _common_generator_subs(atoms)
-    groups = Dict{Sym,Vector{Sym}}()
+    groups = Dict{Tuple{Sym,Bool},Vector{Sym}}()
     for a in atoms
         # (constant exponents too, not numbers: exp(1 + i) and exp(-1 - i); SymPy #6932)
-        a.kind == POW && a.args[2].kind != NUMBER || continue
-        push!(get!(groups, a.args[1], Sym[]), a)
+        a.kind == POW || continue
+        num = a.args[2].kind == NUMBER
+        num && (a.args[1].kind == NUMBER || !isexact(a.args[2].num)) && continue
+        push!(get!(groups, (a.args[1], num), Sym[]), a)
+    end
+    for ((b, num), as) in groups
+        num && b in atoms && push!(as, b)
     end
     fwd, back = Pair{Sym,Sym}[], Pair{Sym,Sym}[]
-    for (b, as) in groups
+    expo(a, b) = _eq(a, b) ? ONE : a.args[2]
+    for ((b, _), as) in groups
         length(as) >= 2 || continue
-        e1 = as[1].args[2]
-        rs = [cancel(a.args[2] / e1) for a in as]
+        e1 = expo(as[1], b)
+        rs = [cancel(expo(a, b) / e1) for a in as]
         all(r -> r.kind == NUMBER && isexact(r.num), rs) || continue
         L = reduce(lcm, (_denominator(r.num) for r in rs); init = 1)
+        # (not for powers of w past 1000, as x and x^(1/50000000000): a gcd in such
+        # degrees is out of reach, they stay apart)
+        all(r -> abs(r.num * L) <= 1000, rs) || continue
         w = Sym(Symbol("_cgen", objectid(b)))
         for (a, r) in zip(as, rs)
             push!(fwd, a => w^(r * L))

@@ -11,6 +11,8 @@ DocMeta.setdocmeta!(SymJ, :DocTestSetup, :(using SymJ); recursive=true)
 # docstrings in several files, such as `solve` or `diff`, stays with its files). `see`
 # links to names documented on other pages (a docstring is shown on one page only).
 #
+# (Pages match by the end of a path: a file named so that another listed name ends it,
+# as timelimit.jl and limit.jl, would be collected by both pages, duplicate docs.)
 # A new docstring in a listed file needs nothing here. A new source file with docstrings
 # is added to a page; until it is, `makedocs` fails (`checkdocs = :all`) naming the
 # docstrings not shown anywhere. A page with a submodule's docstrings names the modules
@@ -24,7 +26,7 @@ const REFERENCE = [
      first = ["SymJ", "@syms", "Sym", "SymFunction", "subs", "N"]),
     (title = "Polynomials", file = "polynomials",
      files = ["poly.jl", "polydiv.jl", "polygcd.jl", "squarefree.jl", "factor.jl", "decompose.jl", "resultant.jl", "minpoly.jl", "groebner.jl",
-              "realroots.jl"]),
+              "realroots.jl", "deadline.jl"]),
     (title = "Rational functions", file = "rational",
      files = ["rational.jl", "apart.jl"]),
     (title = "Simplification", file = "simplification",

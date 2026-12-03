@@ -201,7 +201,7 @@ diff(x^2 * y, x, y)
 ```
 
 Limits are computed by GruntzLimit (loaded by default) and
-integrals by RischIntegrate, two companion packages that work on
+integrals by SymJIntegrate, two companion packages that work on
 SymJ expressions.
 
 ```@example usage
@@ -209,6 +209,6 @@ limit(sin(x) / x, x => 0), limit((1 + 1 / x)^x, x => Inf)
 ```
 
 ```@example usage
-using RischIntegrate
+using SymJIntegrate
 integrate(x * sin(x), x), integrate(1 / (1 + x^2), (x, -1, 1))
 ```

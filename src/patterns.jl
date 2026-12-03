@@ -152,13 +152,19 @@ struct _PNode
     pred::Any                # nothing, or the slot's predicate
     num::SymNumber           # a product's coefficient; a slot's scale in a sum (-~y: -1)
     kids::Vector{_PNode}     # arguments; [base, exponent]; a sum's or product's other parts
-    lits::Vector{Sym}        # a sum's or product's parts without slots
+    literals::Vector{Sym}    # a sum's or product's parts without slots
     slots::Vector{_PNode}    # a sum's or product's slots
     divides::Bool            # a product's coefficient divides into its slots
+    optional::Bool           # a product ~!b*t, t literal: as a sum's term, absent when b = 0
+    need::Int                # a sum's terms or a product's factors a subject needs at least
 end
-_PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
-    lits = Sym[], slots = _PNode[], divides = false) =
-    _PNode(kind, sym, name, flavor, pred, num, kids, lits, slots, divides)
+function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
+             literals = Sym[], slots = _PNode[], divides = false)
+    optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
+    need = kind == _P_ADD || kind == _P_MUL ?
+        length(literals) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
+    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need)
+end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
 
@@ -177,29 +183,29 @@ function _pcompile(p::Sym, P::_PatBuild)
     elseif k == POW
         return _PN(_P_POW, p; kids = [_pcompile(p.args[1], P), _pcompile(p.args[2], P)])
     end
-    lits, others, slots = Sym[], _PNode[], _PNode[]
+    literals, others, slots = Sym[], _PNode[], _PNode[]
     if k == ADD
-        p.num == N0 || push!(lits, Sym(p.num))
+        p.num == N0 || push!(literals, Sym(p.num))
         for (c, a) in zip(p.coefs, p.args)
             if _isslot(a)
                 s = _pcompile(a, P)
                 push!(slots, _PN(_P_SLOT, a; name = s.name, flavor = s.flavor, pred = s.pred, num = c))
             else
                 t = c == N1 ? a : Sym(c) * a
-                _hasslot(t) ? push!(others, _pcompile(t, P)) : push!(lits, t)
+                _hasslot(t) ? push!(others, _pcompile(t, P)) : push!(literals, t)
             end
         end
-        return _PN(_P_ADD, p; kids = _written_order(others, P), lits, slots = _slot_order(slots, P))
+        return _PN(_P_ADD, p; kids = _written_order(others, P), literals, slots = _slot_order(slots, P))
     end
     for (b, e) in zip(p.args, p.exps)
         if _isslot(b) && _eq(e, ONE)
             push!(slots, _pcompile(b, P))
         else
             f = _eq(e, ONE) ? b : b^e
-            _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(lits, f)
+            _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(literals, f)
         end
     end
-    _PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), lits, slots = _slot_order(slots, P),
+    _PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
         divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others))
 end
 
@@ -435,13 +441,10 @@ function _quickfail(p::_PNode, s::Sym)
     K == _P_POW && return !(s.kind == POW || (p.kids[2].kind == _P_SLOT && p.kids[2].flavor in (_SL_ONE, _SL_DEF)) ||
                             (_recip_pat(p) && s.kind == NUMBER))
     if K == _P_ADD || K == _P_MUL
-        # (a sum's term ~!b*t may be absent: b = 0)
-        need = length(p.lits) + count(q -> !(K == _P_ADD && q.kind == _P_MUL && length(_slotnames!(Set{Symbol}(), q.sym)) == 1 &&
-                                                any(sl -> sl.flavor == _SL_DEF, q.slots)), p.kids) +
-               count(sl -> !_zero_ok(sl), p.slots)
+        # (p.need, set when p is compiled: a sum's term ~!b*t may be absent, b = 0)
         have = K == _P_ADD ? (s.kind == ADD ? length(s.args) + (s.num != N0) : !iszero(s)) :
             (s.kind == MUL ? length(s.args) + 1 : 2)   # a product's coefficient may be an element
-        return have < need
+        return have < p.need
     end
     false
 end
@@ -457,7 +460,7 @@ function _pm_ac(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
     # (only for a pattern of two or more factors that are not slots: ~!d*t^~n is not 3t·t²
     # against 3t³)
     p.kind == _P_MUL || return false
-    nparts = length(p.lits) + length(p.kids)
+    nparts = length(p.literals) + length(p.kids)
     nparts >= 2 || return false
     nparts += length(p.slots)
     split = Sym[]
@@ -477,7 +480,7 @@ function _pm_ac(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
 end
 function _pm_ac_elems(p::_PNode, s::Sym, elems::Vector{Sym}, B::_Binds, k::_Goal)::Bool
     used = falses(length(elems))
-    for l in p.lits
+    for l in p.literals
         j = findfirst(i -> !used[i] && _eq(elems[i], l), eachindex(elems))
         j === nothing && return false
         used[j] = true
@@ -515,16 +518,16 @@ function _pm_others(p::_PNode, i::Int, s::Sym, elems::Vector{Sym}, used::BitVect
         d = findfirst(sl -> sl.flavor == _SL_DEF && _getb(B, sl.name) === nothing, q.slots)
         if d !== nothing
             dn = q.slots[d].name
-            isempty(setdiff(_slotnames!(Set{Symbol}(), q.sym), Set([dn]))) &&
+            q.optional &&   # (dn the only slot)
                 _bind(B, dn, ZERO, q.slots[d].pred, _gothers(p, i + 1, s, elems, used, k)) && return true
         end
     end
     # a term ~c*t of a sum (one free slot, the rest literal) collecting every term with
     # t's factors: g x + 3g as (x + 3) g (~g2*g against g x + 3g + x + 2log g + 5;
     # SymPy #3883), the slot's predicate deciding
-    if p.kind == _P_ADD && q.kind == _P_MUL && length(q.slots) == 1 && isempty(q.kids) && !isempty(q.lits) &&
+    if p.kind == _P_ADD && q.kind == _P_MUL && length(q.slots) == 1 && isempty(q.kids) && !isempty(q.literals) &&
        _getb(B, q.slots[1].name) === nothing
-        t = prod(q.lits; init = Sym(q.num))
+        t = prod(q.literals; init = Sym(q.num))
         tf = _mul_slot_parts(t)
         G = Int[]
         for j in eachindex(elems)

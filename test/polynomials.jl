@@ -112,6 +112,48 @@
     @test Poly(g[1]^100 * g[2] * g[3], g...) == Poly(g[1]^100 * g[2], g...) * Poly(g[3], g...)
     @test diff(Poly(g[1]^30, g...), g[1]) == Poly(30 * g[1]^29, g...)
     @test gcd(Poly(g[1]^20 - 1, g...), Poly(g[1]^10 - 1, g...)) == Poly(g[1]^10 - 1, g...)
+    # one high degree joining many low ones past a UInt64: UInt128 words, fields sized to
+    # the degrees (a floor on every field made them BigInt, and the gcd ran for hours)
+    g31 = [Sym(Symbol(:v, i)) for i in 1:31]
+    pw = Poly(g31[1]^10 + prod(g31[2:31])^2 + g31[3], g31...)      # 4 + 30·2 bits
+    qw = Poly(g31[1]^40 * g31[2] + 1, g31...)                       # 6 bits for v1: 66
+    @test SymJ._monotype(pw) === UInt64
+    @test SymJ._monotype(qw) === UInt64
+    @test isone(gcd(pw, qw))
+    @test SymJ._monotype(gcd(pw, qw)) === UInt128
+    rw = Poly(g31[3] + g31[4], g31...)
+    pr, qr = Poly(expand(Sym(pw) * Sym(rw)), g31...), Poly(expand(Sym(qw) * Sym(rw)), g31...)
+    @test gcd(pr, qr; method = :dense) == rw
+    @test gcd(pr, qr; method = :zippel) == rw
+    # time limits: a limit of 0 has passed at the first check, so these do not depend on
+    # the machine's speed
+    TL = SymJ.TimeLimitExceeded
+    @test_throws TL gcd(pr, qr; maxtime = 0)
+    @test_throws TL gcd(Sym(pr), Sym(qr); maxtime = 0)
+    @test_throws TL SymJ.with_time_limit(() -> gcd(pr, qr), 0)
+    @test_throws TL SymJ.with_time_limit(() -> SymJ.with_time_limit(() -> gcd(pr, qr), 100), 0)  # inner can't extend
+    @test_throws TL SymJ.with_time_limit(() -> SymJ.with_time_limit(() -> gcd(pr, qr), 0), 100)
+    @test_throws ArgumentError SymJ.with_time_limit(() -> 1, -1)
+    @test gcd(pr, qr; maxtime = 100) == rw
+    @test SymJ.with_time_limit(() -> gcd(pr, qr), 100) == rw
+    rq = Sym(pr) / Sym(qr)
+    @test cancel(rq; maxtime = 0) === rq                       # out of time: unchanged
+    @test cancel(rq; maxtime = 100) == cancel(rq)
+    @test occursin("time limit", sprint(showerror, TL(2.0)))
+    # the time left, for callers with their own deadline
+    @test SymJ.time_remaining_before_limit() == Inf
+    @test 0 < SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100) <= 100
+    @test SymJ.with_time_limit(SymJ.time_remaining_before_limit, 0) == 0
+    @test SymJ.with_time_limit(() -> SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100), 5) <= 5  # the earlier one
+    # expand of a polynomial with numeric coefficients (through Poly's multinomial power)
+    @test_throws TL SymJ.with_time_limit(() -> expand((g[1] + g[2] + g[3] + g[4] + g[5] + g[6] + 7)^12), 0)
+    # a single-term argument: no algorithm
+    @test gcd(Poly(6 * g[1]^3 * g[2] + 4 * g[1]^2 * g[2]^2, g...), Poly(10 * g[1]^5 * g[2]^3, g...)) ==
+          Poly(2 * g[1]^2 * g[2], g...)
+    @test gcd(Poly(-6 * g[1]^3, g...), Poly(g[1]^2 * g[2] - 4 * g[1]^5, g...)) == Poly(g[1]^2, g...)
+    @test gcd(Poly(g[1]^2 / 2 + g[1], g...), Poly(3 * g[1]^4, g...)) == Poly(g[1], g...)
+    @test gcd(Poly(4 * g[1]^30, g...), Poly(6 * g[1]^2 + 6 * g[1]^(2^40) * g[2]^20, g...)) ==
+          Poly(2 * g[1]^2, g...)
     # division whose remainder outgrows the inputs' degrees (x^k by x + y^5)
     qd, rd = divrem(Poly(g[1]^4, g...), Poly(g[1] + g[2]^5, g...))
     @test rd == Poly(g[2]^20, g...) && qd * Poly(g[1] + g[2]^5, g...) + rd == Poly(g[1]^4, g...)
@@ -310,7 +352,7 @@ end
     @test iszero(cancel(cancel((x + s2 * y) / (x^2 - 2y^2)) - 1 / (x - s2 * y)))
     @test cancel(1 / (x - s2)) == 1 / (x - s2)                     # not (x + √2)/(x² - 2)
     @test cancel((x + s2) / (x^2 + 1)) == (x + s2) / (x^2 + 1)
-    @test cancel((sqrt(x) + 1) / (x - 1)) == (sqrt(x) + 1) / (x - 1)  # sqrt(x) is no number
+    @test cancel((sqrt(x) + 1) / (x - 1)) == 1 / (sqrt(x) - 1)  # x = sqrt(x)^2
     @test numer_denom(x / y + 1) == (x + y, y)
     @test numer_denom(3x / 4) == (3x, Sym(4))
     @test numer_denom(1 / sqrt(x)) == (Sym(1), sqrt(x))
@@ -327,7 +369,19 @@ end
     @test cancel((x / 2 + 1) / (x + 2)) == Sym(1 // 2)
     @test cancel(x * (x + 1)) == x^2 + x                   # polynomials come back expanded
     @test cancel((sin(x)^2 - 1) / (sin(x) + 1)) == sin(x) - 1
-    @test cancel((x - 1) / (sqrt(x) - 1)) == (x - 1) / (sqrt(x) - 1)  # radicals are independent
+    # powers of one base, rational exponents: of one generator (x^(1/4) for x, x^(5/4), ...)
+    @test cancel((x - 1) / (sqrt(x) - 1)) == sqrt(x) + 1
+    @test cancel((x^(Sym(5)/4) + x^(Sym(9)/4)) / (x^2 + x)) == x^(Sym(1)/4)
+    @test cancel((x^(Sym(1)/3) - 1) / (x - 1)) == 1 / (x^(Sym(2)/3) + x^(Sym(1)/3) + 1)
+    @test cancel((x^(Sym(2)/3) - sqrt(x)) / x^(Sym(1)/6)) == sqrt(x) - x^(Sym(1)/3)
+    @test cancel((y^(Sym(3)/2) - x^(Sym(3)/2)) / (sqrt(y) - sqrt(x))) == x + y + sqrt(x) * sqrt(y)
+    @test cancel(sqrt(-x) / x) == sqrt(-x) / x              # different bases
+    # the merged powers replaced as atoms, not inside others ((y/x)^(1/4), sqrt(x + 1))
+    @syms w
+    @test SymJ._replace_atoms(sqrt(x + 1) * x + (y / x)^(Sym(1) // 4) * x^2, Dict{Sym,Sym}(x => w^4)) ==
+          sqrt(x + 1) * w^4 + (y / x)^(Sym(1) // 4) * w^8
+    @test cancel((x^(Sym(5) // 4) + x * sqrt(x + 1)) / x) == x^(Sym(1) // 4) + sqrt(x + 1)
+    @test SymJ.has(cancel((x - 1) / (x^(Sym(1) // 50000000000) - 1)), x^(Sym(1) // 50000000000))   # w^(5⋅10¹⁰): apart
     @test cancel(x / (x + 0.5)) == x / (x + 0.5)           # floats: unchanged
     @test cancel(Sym(3) / 6) == Sym(1 // 2)
     @test cancel(2) == Sym(2)

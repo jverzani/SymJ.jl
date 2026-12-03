@@ -112,16 +112,19 @@ function _uniform(n::Int, w::Int)
     _Layout(fill(w, n))
 end
 
-# Within `_with_widening` a floor (`_minbits`) on every field forces wider words.
+# Within `_with_widening` the words are first at least UInt128 (`_wide128`), the fields
+# still sized to the degrees; then a floor (`_minbits`) on every field forces wider ones.
 const _MINBITS = :SymJ_poly_minbits
 _minbits() = get(task_local_storage(), _MINBITS, 0)::Int
+const _WIDE128 = :SymJ_poly_wide128
+_wide128() = get(task_local_storage(), _WIDE128, false)::Bool
 
 # The layout for exponents up to degs (one per generator), in the narrowest word at
 # least `M0`: the uniform one (the widest equal fields) whenever it holds them, which
 # is nearly always and the same layout for all such polynomials; otherwise fields sized
 # to the degrees, the spare bits shared out as headroom (say one generator of high
 # degree among many linear ones, still in one UInt64).
-function _layout_for(degs::AbstractVector{<:Integer}, ::Type{M0} = UInt64) where {M0}
+function _layout_for(degs::AbstractVector{<:Integer}, ::Type{M0} = _wide128() ? UInt128 : UInt64) where {M0}
     n = length(degs)
     n == 0 && return _uniform(0, 64)
     fl = _minbits()
@@ -160,6 +163,13 @@ function _with_widening(f, args...; kws...)
     catch err
         err isa _PackOverflow || rethrow()
         _minbits() >= 62 && throw(OverflowError("exponent $(err.e) is too large"))
+        # first UInt128 words, fields sized to the degrees (one high power among many
+        # generators: a floor on every field went straight to BigInt words)
+        if !_wide128() && _minbits() == 0
+            return task_local_storage(_WIDE128, true) do
+                _with_widening(f, map(_rewiden, args)...; kws...)
+            end
+        end
         floor = max(_minbits() + 1, _bitsfor(err.e))
         return task_local_storage(_MINBITS, floor) do
             _with_widening(f, map(_rewiden, args)...; kws...)
@@ -168,7 +178,7 @@ function _with_widening(f, args...; kws...)
 end
 _rewiden(x) = x
 function _rewiden(p::Poly)
-    L = _layout_for(_maxdegs(p), _monotype(p))
+    L = _layout_for(_maxdegs(p), _wide128() && _monotype(p) === UInt64 ? UInt128 : _monotype(p))
     L == p.layout ? p : _repack(p, p.gens, L, _monotype(L) === BigInt ? BigInt : promote_type(_monotype(L), _monotype(p)))
 end
 
@@ -391,6 +401,7 @@ function Base.:*(p::Poly{C}, q::Poly{C}) where {C}
     p, q = _unify(p, q)
     (iszero(p) || iszero(q)) && return zero(p)
     p, q = _fit_product(p, q)
+    length(p.monos) * length(q.monos) > 1024 && _check_deadline()
     length(q.monos) == 1 && return _mul_term(p, q.monos[1], q.coefs[1])
     length(p.monos) == 1 && return _mul_term(q, p.monos[1], p.coefs[1])
     if C === SymNumber
@@ -569,7 +580,9 @@ function _grow!(t::_MonoTable{M,T}) where {M,T}
 end
 
 function _mul_into!(t::_MonoTable{M,T}, pm, pc::Vector{S}, qm, qc::Vector{S}) where {M,T,S}
+    big = length(qm) >= 32
     @inbounds for i in eachindex(pm)
+        big && _check_deadline()
         mi, ci = pm[i], pc[i]
         for j in eachindex(qm)
             _addto!(t, mi + qm[j], ci * qc[j])
@@ -655,6 +668,7 @@ function _multinomial!(table::_MonoTable{M,T}, ms, cpow, i::Int, rem::Int, coef:
     elseif i == length(ms)
         _addto!(table, mono + M(rem) * ms[i], coef * cpow[i][rem+1])
     else
+        i == length(ms) - 1 && _check_deadline()  # (once per run of last-level terms)
         b = b1                                    # binomial(rem, a), updated in the loop
         for a in 0:rem
             a > 0 && (b = _binstep(b, rem, a))
@@ -996,7 +1010,8 @@ function _sym_fast(p::Poly{SymNumber})
     coefs = Vector{SymNumber}(undef, length(p.monos))
     c0 = N0
     k = 0
-    for (m, c) in zip(p.monos, p.coefs)
+    for (t, (m, c)) in enumerate(zip(p.monos, p.coefs))
+        t % 1024 == 0 && _check_deadline()
         if m == 0
             c0 = c
             continue

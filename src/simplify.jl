@@ -1100,7 +1100,7 @@ function _simplify_symbolic(e::Sym, A::Assumptions)::Sym
     # an expression whose expansion would have millions of terms (powers of sums with
     # radicals, as antiderivatives through Euler substitutions have; SymPy #23967): not
     # expanded, nor put over a common denominator
-    huge = _expansion_estimate(e) > _EXPANSION_MAX
+    huge = estimate_expand_size(e) > _EXPANSION_MAX
     expansion(x) = _bigpower(x) || huge ? nothing : expand(x)   # (x + y)^30 expanded never wins
     simplify_rational(x) = huge ? nothing : SymJ.simplify_rational(x)
     function consider(g)
@@ -1639,11 +1639,24 @@ function _positive_pair_merge(e::Sym, A::Assumptions)
     end
 end
 
-# about how many terms e has expanded, numerator and denominator together (saturating)
 const _EXPANSION_MAX = 50_000.0
-function _expansion_estimate(e::Sym)::Float64
+"""
+    SymJ.estimate_expand_size(ex)
+
+Roughly how many terms `expand(ex)` has, without expanding: a sum adds its terms'
+counts, a product multiplies its factors', and an integer power of a sum of `t` terms
+counts about as many as its multinomial expansion (Stirling's approximation). Atoms, and
+powers that are not integers, count 1. Cancellation between terms is ignored. A
+`Float64`, capped at `1e15`, meant as a cheap check before an expansion that might not
+finish (`cancel` and `simplify` use it so), not an exact count. Not exported.
+
+```julia
+SymJ.estimate_expand_size((x + y + 1)^10)   # about 68 (the expansion has 65 terms)
+```
+"""
+function estimate_expand_size(e::Sym)::Float64
     k = e.kind
-    k == ADD && return min(1e15, sum(_expansion_estimate, e.args; init = iszero(e.num) ? 0.0 : 1.0))
+    k == ADD && return min(1e15, sum(estimate_expand_size, e.args; init = iszero(e.num) ? 0.0 : 1.0))
     k == MUL && return min(1e15, prod((_power_estimate(b, p) for (b, p) in zip(e.args, e.exps)); init = 1.0))
     k == POW && return _power_estimate(e.args[1], e.args[2])
     1.0
@@ -1651,7 +1664,7 @@ end
 function _power_estimate(b::Sym, p::Sym)
     (p.kind == NUMBER && _isint(p.num)) || return 1.0       # a radical or symbolic power: an atom
     n = abs(Float64(p.num))
-    t = _expansion_estimate(b)
+    t = estimate_expand_size(b)
     t <= 1 && return 1.0
     min(1e15, t^n, exp(_lgamma_est(t + n) - _lgamma_est(t) - _lgamma_est(n + 1)))  # C(t+n-1, n)
 end

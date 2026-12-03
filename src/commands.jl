@@ -17,7 +17,8 @@ const _COMMANDS = (
     :simplify_log, :simplify_powers, :simplify_radicals, :simplify_rational, :simplify_gamma,
     # expressions and polynomials
     :isconstant, :coeff, :numer_denom, :lambdify_expr, :minimal_polynomial,
-    :factor_squarefree, :squarefree_part, :nterms, :divexact,
+    :factor_squarefree, :squarefree_part, :nterms, :divexact, :estimate_expand_size,
+    :with_time_limit, :TimeLimitExceeded, :time_remaining_before_limit,
     # linear algebra
     :rref, :charpoly, :jordan_form, :permanent, :rotation_matrix, :hermite_normal_form,
     :hermite_normal_decomp, :smith_normal_form, :smith_normal_decomp,

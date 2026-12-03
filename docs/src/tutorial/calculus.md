@@ -4,7 +4,7 @@ Limits, derivatives, series, sums, integrals and differential equations.
 
 ```@setup tut
 using SymJ
-using RischIntegrate
+using SymJIntegrate
 @syms x y z a b c t f()
 ```
 
@@ -159,9 +159,8 @@ expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))
 
 ## Integrals
 
-Antiderivatives come from `integrate`, from RischIntegrate, an
-implementation of the Risch algorithm. It decides whether an
-elementary antiderivative exists, and finds it when it can.
+Antiderivatives come from `integrate`, from SymJIntegrate, a package
+that use both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi's rules).
 
 ```@example tut
 integrate(x^2 * exp(x), x)
@@ -233,8 +232,8 @@ integrate(exp(-x^2), (x, -Inf, Inf)), integrate(log(x), (x, 0, 1)),
 integrate(1 / x^2, (x, -1, 1)))
 ```
 
-Some antiderivatives are known only numerically: RischIntegrate's
-`₂F₁` terms and sums over the roots of a polynomial, which it can
+Some antiderivatives are known only numerically, such as those which involve
+sums over the non-algebraic roots of a polynomial, which it can
 evaluate but SymJ cannot hold. A definite integral through one, over
 numeric limits where `f` is not singular, is a float:
 `integrate(x / sqrt(1 - x^3), (x, 0, 1//2))` is `0.12832…`.

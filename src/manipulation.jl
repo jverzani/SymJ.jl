@@ -883,6 +883,8 @@ end
 
 Distribute products and positive integer powers over sums. Expressions that are
 polynomials with numeric coefficients in their symbols are expanded through [`Poly`](@ref).
+The result can be very large; [`SymJ.estimate_expand_size`](@ref) estimates its number of
+terms first, without expanding.
 """
 function expand(ex::Sym)::Sym
     if ex.kind == MUL || ex.kind == POW || ex.kind == ADD
@@ -949,8 +951,11 @@ function _expand_mul(a::Sym, b::Sym)
     d = Dict{Sym,SymNumber}()
     sizehint!(d, length(ta) * length(tb))
     c = N0
-    for i in eachindex(ta), j in eachindex(tb)
-        c = _accum_sym!(d, c, mul(ta[i], tb[j]), ca[i] * cb[j])
+    for i in eachindex(ta)
+        length(tb) >= 32 && _check_deadline()
+        for j in eachindex(tb)
+            c = _accum_sym!(d, c, mul(ta[i], tb[j]), ca[i] * cb[j])
+        end
     end
     _add_from_dict(c, d)
 end
@@ -986,6 +991,7 @@ function _multinomial!(d, c, tpow, cpow, i, rem, coef, mono)
         rem > 0 && (coef *= cpow[i][rem]; mono = mul(mono, tpow[i][rem]))
         return _accum_sym!(d, c, mono, coef)
     end
+    i == length(tpow) - 1 && _check_deadline()          # (once per run of last-level terms)
     for a in 0:rem
         ca = a == 0 ? coef : coef * _binom(rem, a) * cpow[i][a]
         ma = a == 0 ? mono : mul(mono, tpow[i][a])
