@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=cb4e395b">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=2b24222c">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -304,14 +304,14 @@ expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))</code></pre>
 </div>
 </div>
 <h2 id="Integrals" class="md-heading">Integrals<a href="#Integrals" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Antiderivatives come from <code class="md-code-inline">integrate</code>, from RischIntegrate, an implementation of the Risch algorithm. It decides whether an elementary antiderivative exists, and finds it when it can.</p>
+<p>Antiderivatives come from <code class="md-code-inline">integrate</code>, from SymJIntegrate, a package that use both an implementation of the Risch algorithm (from RischIntegrate) and a rules-based approach (SymJOSR implements Rubi&#39;s rules).</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">integrate(x^2 * exp(x), x)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( x^{2} - 2 \cdot x + 2 \right) \cdot e^{x}\]
+\[x^{2} \cdot e^{x} - 2 \cdot x \cdot e^{x} + 2 \cdot e^{x}\]
 </div>
 </div>
 <div class="md-multi-output">
@@ -367,7 +367,7 @@ expand(h(c₀) + diff(h, x)(c₀) * (x - c₀))</code></pre>
 <pre><code class="language-julia">integrate(sin(x)^3, x), integrate(sqrt(1 - x^2), x)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( \frac{\cos\left( 3 \cdot x \right)}{12} - \frac{3 \cdot \cos\left( x \right)}{4}, \; \frac{\sqrt{ - x^{2} + 1} \cdot x}{2} + \frac{\arcsin\left( x \right)}{2} \right)\]
+\[\left(  - \cos\left( x \right) + \frac{\cos^{3}\left( x \right)}{3}, \; \frac{\sqrt{ - x^{2} + 1} \cdot x}{2} + \frac{\arcsin\left( x \right)}{2} \right)\]
 </div>
 </div>
 <div class="md-multi-output">
@@ -424,7 +424,7 @@ integrate(1 / x^2, (x, -1, 1)))</code></pre>
 \[\left( \frac{\pi}{2}, \; \sqrt{\pi}, \; -1, \; \infty \right)\]
 </div>
 </div>
-<p>Some antiderivatives are known only numerically: RischIntegrate&#39;s <code class="md-code-inline">₂F₁</code> terms and sums over the roots of a polynomial, which it can evaluate but SymJ cannot hold. A definite integral through one, over numeric limits where <code class="md-code-inline">f</code> is not singular, is a float: <code class="md-code-inline">integrate(x / sqrt(1 - x^3), (x, 0, 1//2))</code> is <code class="md-code-inline">0.12832…</code>.</p>
+<p>Some antiderivatives are known only numerically, such as those which involve sums over the non-algebraic roots of a polynomial, which it can evaluate but SymJ cannot hold. A definite integral through one, over numeric limits where <code class="md-code-inline">f</code> is not singular, is a float: <code class="md-code-inline">integrate(x / sqrt(1 - x^3), (x, 0, 1//2))</code> is <code class="md-code-inline">0.12832…</code>.</p>
 <p>An integrand proven to have no elementary antiderivative, over numeric limits where the integral converges, gives the integral unevaluated; <code class="md-code-inline">N</code> (or <code class="md-code-inline">float</code>, or calling it) finds its value by numeric quadrature (QuadGK&#39;s), and <code class="md-code-inline">SymJ.evalf</code> to a <code class="md-code-inline">BigFloat</code> precision:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -1068,6 +1068,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=cb4e395b"></script>
+  <script src="../../assets/materialdocs.js?v=2b24222c"></script>
 </body>
 </html>

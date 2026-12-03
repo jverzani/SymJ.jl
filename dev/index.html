@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SymJ — SymJ.jl</title>
-  <link rel="stylesheet" href="./assets/materialdocs.css?v=ecb54ff4">
+  <link rel="stylesheet" href="./assets/materialdocs.css?v=7a4a5940">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="SymJ — SymJ.jl">
   <meta property="og:title" content="SymJ — SymJ.jl">
@@ -339,7 +339,7 @@ degree(q), degree(q, y), SymJ.nterms(q)</code></pre>
 \[2 \cdot x\]
 </div>
 </div>
-<p>Limits are computed by GruntzLimit (loaded by default) and integrals by RischIntegrate, two companion packages that work on SymJ expressions.</p>
+<p>Limits are computed by GruntzLimit (loaded by default) and integrals by SymJIntegrate, two companion packages that work on SymJ expressions.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -352,7 +352,7 @@ degree(q), degree(q, y), SymJ.nterms(q)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">using RischIntegrate
+<pre><code class="language-julia">using SymJIntegrate
 integrate(x * sin(x), x), integrate(1 / (1 + x^2), (x, -1, 1))</code></pre>
 </div>
 <div class="md-math md-math-display">
@@ -391,6 +391,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="./siteinfo.js"></script>
   <script src="./../versions.js"></script>
-  <script src="./assets/materialdocs.js?v=ecb54ff4"></script>
+  <script src="./assets/materialdocs.js?v=7a4a5940"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=21fa43a0">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=83f75a22">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -90,19 +90,19 @@
 <li><p><a href="https://github.com/symengine/SymEngine.jl">SymEngine</a> wraps SymEngine, a fast symbolic manipulation library written in C++.</p>
 </li>
 </ul>
-<p>SymJ is written in Julia, aims to be fast, and keeps numbers exact. Limits are computed by <a href="https://github.com/jverzani/GruntzLimit.jl">GruntzLimit</a> (a dependency) and integrals by <a href="https://github.com/jverzani/RischIntegrate.jl">RischIntegrate</a>, two packages that work on the expressions of several symbolic systems, SymJ&#39;s among them.</p>
+<p>SymJ is written in Julia, aims to be fast, and keeps numbers exact. Limits are computed by <a href="https://github.com/jverzani/GruntzLimit.jl">GruntzLimit</a> (a dependency) and integrals by <a href="https://github.com/jverzani/SymJIntegrate.jl">SymJIntegrate</a>.</p>
 <div class="md-admonition md-admonition-note">
 <p class="md-admonition-title">Typeset output in notebooks</p>
 <div class="md-admonition-body">
 <p>With <a href="https://github.com/korsbo/Latexify.jl">Latexify</a> loaded (<code class="md-code-inline">using Latexify</code>), SymJ&#39;s results also display as LaTeX, as on tutorial pages. Notebooks that render LaTeX, such as Jupyter (through IJulia) and Pluto, then show them as typeset mathematics; <code class="md-code-inline">latexify(ex)</code> gives the LaTeX itself.</p>
 </div>
 </div>
-<p>Once installed, the SymJ package loads in the typical manner. Below we also load RischIntegrate, which is called on to perform integration.</p>
+<p>Once installed, the SymJ package loads in the typical manner. Below we also load SymJIntegrate, which is called on to perform integration.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">using SymJ
-using RischIntegrate</code></pre>
+using SymJIntegrate</code></pre>
 </div>
 </div>
 <p>A few ideas run through the package:</p>
@@ -1224,6 +1224,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=21fa43a0"></script>
+  <script src="../../assets/materialdocs.js?v=83f75a22"></script>
 </body>
 </html>
