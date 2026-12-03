@@ -27,7 +27,7 @@ export Poly, gens, coefficients, exponent_vectors, degree, divides
 
 include("numbers.jl")
 include("types.jl")
-include("timelimit.jl")
+include("deadline.jl")
 include("arithmetic.jl")
 include("functions.jl")
 include("mathfunctions.jl")
