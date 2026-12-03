@@ -668,6 +668,7 @@ function _multinomial!(table::_MonoTable{M,T}, ms, cpow, i::Int, rem::Int, coef:
     elseif i == length(ms)
         _addto!(table, mono + M(rem) * ms[i], coef * cpow[i][rem+1])
     else
+        i == length(ms) - 1 && _check_deadline()  # (once per run of last-level terms)
         b = b1                                    # binomial(rem, a), updated in the loop
         for a in 0:rem
             a > 0 && (b = _binstep(b, rem, a))
@@ -1009,7 +1010,8 @@ function _sym_fast(p::Poly{SymNumber})
     coefs = Vector{SymNumber}(undef, length(p.monos))
     c0 = N0
     k = 0
-    for (m, c) in zip(p.monos, p.coefs)
+    for (t, (m, c)) in enumerate(zip(p.monos, p.coefs))
+        t % 1024 == 0 && _check_deadline()
         if m == 0
             c0 = c
             continue
