@@ -6,9 +6,13 @@ MaterialDocs = "10bdffc8-969c-4dd4-83f3-742518eccd6b"
 RischIntegrate = "c180fd1b-065d-41df-ac4d-d8d9562c1957"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 SymJ = "73a6d648-42a5-483e-b8b5-fc71c1696ef5"
+SymJIntegrate = "b698b0aa-5bc2-47ad-9e7d-6693c2c22ae1"
+SymJOSR = "e79e1aeb-f1e6-4c79-b7b9-f0872eb2a392"
 
 [sources]
 SymJ = {path = ".."}
+SymJIntegrate = {url = "https://github.com/jverzani/SymJIntegrate.jl", rev = "main"}
+SymJOSR = {url = "https://github.com/jverzani/SymJOSR.jl", rev = "main"}
 
 [compat]
 Documenter = "1.19.0"

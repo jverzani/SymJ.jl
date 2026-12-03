@@ -2,7 +2,7 @@
 
 ```@setup tut
 using SymJ
-using RischIntegrate
+using SymJIntegrate
 @syms x y z a b c t f()
 ```
 
