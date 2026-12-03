@@ -55,6 +55,6 @@ _within(f, maxtime) = maxtime === nothing ? f() : with_time_limit(f, maxtime)
 
 @inline function _check_deadline()
     d, s = _DEADLINE[]
-    d < Inf && time() > d && throw(TimeLimitExceeded(s))
+    d < Inf && time() >= d && throw(TimeLimitExceeded(s))   # (>=: a limit of 0 has passed, even within one tick of a coarse clock)
     nothing
 end
