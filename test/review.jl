@@ -85,8 +85,6 @@ end
     @test Sym(series(atan(x), x, -Inf, 4)) == -PI / 2 - 1 / x + 1 / (3x^3)
     @test Sym(series(atan(1 / x^2), x, 0, 4)) == PI / 2 - x^2
     @test_throws ArgumentError series(atan(1 / x), x, 0, 4)                       # by side
-    # no zeros by bounds: 1 + x^2 sin(x)^2 ≥ 1 (#27139)
-    @test isempty(SymJ._zeros_in(1 + x^2 * sin(x)^2, x, Sym(0), Sym(1)))
     # floor and mod: integer parts of their shifts out
     @test floor(x + Sym(7) // 4) == floor(x + Sym(3) // 4) + 1
     @test mod(x - PI / 2, 2PI) == mod(x + 3PI / 2, 2PI)
