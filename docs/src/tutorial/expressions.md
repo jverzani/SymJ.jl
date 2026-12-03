@@ -26,9 +26,8 @@ SymJ is written in Julia, aims to be fast, and keeps numbers
 exact. Limits are computed by
 [GruntzLimit](https://github.com/jverzani/GruntzLimit.jl) (a
 dependency) and integrals by
-[RischIntegrate](https://github.com/jverzani/RischIntegrate.jl), two
-packages that work on the expressions of several symbolic systems,
-SymJ's among them.
+[SymJIntegrate](https://github.com/jverzani/SymJIntegrate.jl).
+
 
 !!! note "Typeset output in notebooks"
     With [Latexify](https://github.com/korsbo/Latexify.jl) loaded
@@ -38,11 +37,11 @@ SymJ's among them.
     `latexify(ex)` gives the LaTeX itself.
 
 Once installed, the SymJ package loads in the typical manner. Below we
-also load RischIntegrate, which is called on to perform integration.
+also load SymJIntegrate, which is called on to perform integration.
 
 ```@example tut
 using SymJ
-using RischIntegrate
+using SymJIntegrate
 ```
 
 A few ideas run through the package:
