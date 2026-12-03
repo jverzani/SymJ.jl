@@ -98,7 +98,9 @@ function _divrem(p::Poly{C,M}, q::Poly{C,M}) where {C,M}
         _heappush!(heap, m)
     end
     quom, quoc, remm, remc = M[], C[], M[], C[]
+    steps = 0
     while !isempty(heap)
+        (steps += 1) % 1024 == 0 && _check_deadline()
         m = _heappop!(heap)
         c = _lookup(work, m)
         iszero(c) && continue

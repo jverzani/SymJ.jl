@@ -401,6 +401,7 @@ function Base.:*(p::Poly{C}, q::Poly{C}) where {C}
     p, q = _unify(p, q)
     (iszero(p) || iszero(q)) && return zero(p)
     p, q = _fit_product(p, q)
+    length(p.monos) * length(q.monos) > 1024 && _check_deadline()
     length(q.monos) == 1 && return _mul_term(p, q.monos[1], q.coefs[1])
     length(p.monos) == 1 && return _mul_term(q, p.monos[1], p.coefs[1])
     if C === SymNumber
@@ -579,7 +580,9 @@ function _grow!(t::_MonoTable{M,T}) where {M,T}
 end
 
 function _mul_into!(t::_MonoTable{M,T}, pm, pc::Vector{S}, qm, qc::Vector{S}) where {M,T,S}
+    big = length(qm) >= 32
     @inbounds for i in eachindex(pm)
+        big && _check_deadline()
         mi, ci = pm[i], pc[i]
         for j in eachindex(qm)
             _addto!(t, mi + qm[j], ci * qc[j])

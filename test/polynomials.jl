@@ -125,6 +125,21 @@
     pr, qr = Poly(expand(Sym(pw) * Sym(rw)), g31...), Poly(expand(Sym(qw) * Sym(rw)), g31...)
     @test gcd(pr, qr; method = :dense) == rw
     @test gcd(pr, qr; method = :zippel) == rw
+    # time limits: a limit of 0 has passed at the first check, so these do not depend on
+    # the machine's speed
+    TL = SymJ.TimeLimitExceeded
+    @test_throws TL gcd(pr, qr; maxtime = 0)
+    @test_throws TL gcd(Sym(pr), Sym(qr); maxtime = 0)
+    @test_throws TL SymJ.with_time_limit(() -> gcd(pr, qr), 0)
+    @test_throws TL SymJ.with_time_limit(() -> SymJ.with_time_limit(() -> gcd(pr, qr), 100), 0)  # inner can't extend
+    @test_throws TL SymJ.with_time_limit(() -> SymJ.with_time_limit(() -> gcd(pr, qr), 0), 100)
+    @test_throws ArgumentError SymJ.with_time_limit(() -> 1, -1)
+    @test gcd(pr, qr; maxtime = 100) == rw
+    @test SymJ.with_time_limit(() -> gcd(pr, qr), 100) == rw
+    rq = Sym(pr) / Sym(qr)
+    @test cancel(rq; maxtime = 0) === rq                       # out of time: unchanged
+    @test cancel(rq; maxtime = 100) == cancel(rq)
+    @test occursin("time limit", sprint(showerror, TL(2.0)))
     # a single-term argument: no algorithm
     @test gcd(Poly(6 * g[1]^3 * g[2] + 4 * g[1]^2 * g[2]^2, g...), Poly(10 * g[1]^5 * g[2]^3, g...)) ==
           Poly(2 * g[1]^2 * g[2], g...)
