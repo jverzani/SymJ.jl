@@ -367,7 +367,7 @@ end
     cs = [Sym(Symbol(:c, i)) for i in 1:6]
     inner = sum(1 / (1 + c * s) for c in cs)
     e = inner^3 / (1 + inner)
-    @test SymJ._expansion_estimate(SymJ.numer_denom(e)[1]) > 1e5
+    @test SymJ.estimate_expand_size(SymJ.numer_denom(e)[1]) > 1e5
     ce = cancel(e)
     vals = [s => Sym(3) // 7; [c => Sym(i) // 5 for (i, c) in enumerate(cs)]]
     @test N(subs(ce, vals...)) ≈ N(subs(e, vals...))
