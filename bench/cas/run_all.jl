@@ -23,7 +23,15 @@ open(joinpath(HERE, "results", "commits.tsv"), "w") do io
     foreach(((name, dir),) -> println(io, name, "\t", commit(dir)), checkouts)
 end
 
-for (name, env) in (("symj", "env_symj"), ("symbolics", "env_symbolics"), ("sympy", "env_sympy"), ("giac", "env_giac"))
+const SYSTEMS = (("symj", "env_symj"), ("symbolics", "env_symbolics"), ("sympy", "env_sympy"), ("giac", "env_giac"), ("rssn", "env_rssn"))
+# every environment precompiled first, so that a worker's load time (L) is loading, not
+# compiling (which is paid once per package upgrade). The same `julia` must run everything:
+# a cache made by another Julia version (another juliaup channel) is rebuilt on loading.
+for (name, env) in SYSTEMS
+    @info "precompiling $name"
+    run(`julia --project=$(joinpath(HERE, env)) -e "using Pkg; Pkg.precompile()"`)
+end
+for (name, env) in SYSTEMS
     @info "running $name"
     run(`julia $(joinpath(HERE, "supervise.jl")) $name $env $LIMIT`)
 end

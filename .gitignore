@@ -12,4 +12,6 @@
 *.iml
 /bench/cas/env_sympy/.CondaPkg/
 /bench/cas/results/run_all.log
+/bench/cas/results/stderr_*.log
+/bench/cas/results/stdout_*.log
 /docs/src/reference/

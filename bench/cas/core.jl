@@ -238,7 +238,9 @@ function inputs(op, args)
     (build(args[1]),)
 end
 
-clean(s) = replace(s, r"\s+" => " ")[1:min(end, 400)]
+# (an error's stack locations, "@ Base ~/.julia/…/file.jl:12", dropped, and the home
+# folder shown as ~: no paths of the machine in the results)
+clean(s) = first(replace(replace(s, r"\s*@ \S+ \S+:\d+" => "", homedir() => "~"), r"\s+" => " "), 400)
 show_out(out) = out isa Tuple && length(out) == 2 && out[2] isa AbstractVector ?   # factor
     string(out[1], " · ", join(("($g)" * (m == 1 ? "" : "^$m") for (g, m) in out[2]), " · ")) :
     out isa AbstractVector ? "[" * join(string.(out), ", ") * "]" : string(out)
