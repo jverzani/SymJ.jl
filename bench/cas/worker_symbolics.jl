@@ -1,5 +1,5 @@
 # Symbolics (SymbolicUtils terms), with GruntzLimit for limits and RischIntegrate for
-# integrals, as for SymJ (Symbolics has neither); Nemo and Groebner load its factoring
+# integrals (Symbolics has neither); Nemo and Groebner load its factoring
 # and polynomial solving
 const T_START = time()
 using Symbolics, Nemo, Groebner

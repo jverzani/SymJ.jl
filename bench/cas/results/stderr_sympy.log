@@ -12,12 +12,11 @@ This has been deprecated since SymPy version 1.9. It
 will be removed in a future version of SymPy.
 
 
-[19620] signal 15: Terminated: 15
+[79879] signal 15: Terminated: 15
 in expression starting at /Users/jverzani/julia/SymJ/bench/cas/core.jl:277
 __psynch_cvwait at /usr/lib/system/libsystem_kernel.dylib (unknown line)
 unknown function (ip: 0x0) at (unknown file)
-_TAIL_CALL_LOAD_FAST_BORROW at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+_TAIL_CALL_EXTENDED_ARG at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 vectorcall_maybe at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 slot_nb_multiply at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 PyNumber_Multiply at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
@@ -34,16 +33,6 @@ _list_extend at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/e
 list_vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _TAIL_CALL_CALL_BUILTIN_CLASS at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-map_next at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_list_extend at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-list_vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_TAIL_CALL_CALL_BUILTIN_CLASS at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-map_next at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_list_extend at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-list_vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_TAIL_CALL_CALL_BUILTIN_CLASS at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-_PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 method_vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _TAIL_CALL_CALL_EX_NON_PY_GENERAL at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
@@ -53,7 +42,7 @@ _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaP
 PyObject_CallObject at /Users/jverzani/.julia/packages/PythonCall/trYos/src/C/pointers.jl:302 [inlined]
 macro expansion at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/Py.jl:107 [inlined]
 pycallargs at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/builtins.jl:194
-unknown function (ip: 0x115a4012b) at (unknown file)
+unknown function (ip: 0x1173b012b) at (unknown file)
 #pycall#25 at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/builtins.jl:213
 jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/julia.h:2319 [inlined]
 jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/builtins.c:876
@@ -66,10 +55,10 @@ jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62
 Py at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/Py.jl:357
 jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/julia.h:2319 [inlined]
 jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/builtins.c:876
-#integrate#71 at /Users/jverzani/.julia/packages/SymPyCore/l4Bbg/src/SymPy/gen_methods_sympy.jl:33
-integrate at /Users/jverzani/.julia/packages/SymPyCore/l4Bbg/src/SymPy/gen_methods_sympy.jl:33 [inlined]
+#integrate#71 at /Users/jverzani/.julia/packages/SymPyCore/ppZ7j/src/SymPy/gen_methods_sympy.jl:33
+integrate at /Users/jverzani/.julia/packages/SymPyCore/ppZ7j/src/SymPy/gen_methods_sympy.jl:33 [inlined]
 INTEGRATE at /Users/jverzani/julia/SymJ/bench/cas/worker_sympy.jl:22
-unknown function (ip: 0x12dcc805f) at (unknown file)
+unknown function (ip: 0x1387f005f) at (unknown file)
 operate at /Users/jverzani/julia/SymJ/bench/cas/core.jl:223
 run_one at /Users/jverzani/julia/SymJ/bench/cas/core.jl:259
 #46 at /Users/jverzani/julia/SymJ/bench/cas/core.jl:283 [inlined]
@@ -114,58 +103,22 @@ jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f60
 true_main at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:985
 jl_repl_entrypoint at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:1152
 unknown function (ip: 0x0) at (unknown file)
-Allocations: 27846322 (Pool: 27845922; Big: 400); GC: 28
-    CondaPkg Found dependencies: /Users/jverzani/.julia/packages/SymPyPythonCall/pwFVP/CondaPkg.toml
-    CondaPkg Found dependencies: /Users/jverzani/.julia/packages/CondaPkg/Pc7ZA/CondaPkg.toml
-    CondaPkg Found dependencies: /Users/jverzani/.julia/packages/PythonCall/trYos/CondaPkg.toml
-    CondaPkg Found dev dependencies: /Users/jverzani/julia/SymPyPythonCall/CondaPkg.toml
-    CondaPkg Initialising pixi
-             │ /Users/jverzani/.julia/artifacts/2d933917be1d230d096513e1ae50dd7ad28a92e0/bin/pixi
-             │ init
-             │ --format pixi
-             └ /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg
-✔ Created /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/pixi.toml
-    CondaPkg Wrote /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/pixi.toml
-             │ [dependencies]
-             │ numpy = "*"
-             │ openssl = ">=3, <3.6"
-             │ sympy = "*"
-             │ 
-             │     [dependencies.python]
-             │     version = ">=3.10,!=3.14.0,!=3.14.1,<4"
-             │     build = "*cp*"
-             │     channel = "conda-forge"
-             │ 
-             │     [dependencies.libpython]
-             │     version = "*"
-             │     channel = "conda-forge"
-             │ 
-             │ [workspace]
-             │ name = ".CondaPkg"
-             │ description = "automatically generated by CondaPkg.jl"
-             │ platforms = ["osx-arm64"]
-             │ channel-priority = "strict"
-             └ channels = ["conda-forge"]
-    CondaPkg Installing packages
-             │ /Users/jverzani/.julia/artifacts/2d933917be1d230d096513e1ae50dd7ad28a92e0/bin/pixi
-             │ install
-             └ --manifest-path /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/pixi.toml
-✔ The default environment has been installed.
+Allocations: 27197910 (Pool: 27197579; Big: 331); GC: 22
 
-  1 dependency had output during precompilation:
-┌ SymPyPythonCall
-│  [Output was shown above]
-└  
-
-[19969] signal 15: Terminated: 15
+[80288] signal 15: Terminated: 15
 in expression starting at /Users/jverzani/julia/SymJ/bench/cas/core.jl:277
 __psynch_cvwait at /usr/lib/system/libsystem_kernel.dylib (unknown line)
 unknown function (ip: 0x0) at (unknown file)
 _TAIL_CALL_RETURN_VALUE at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+PyObject_CallOneArg at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+maybe_call_special_no_args at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+slot_nb_bool at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+_TAIL_CALL_TO_BOOL at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+_PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 vectorcall_maybe at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-slot_nb_multiply at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
-PyNumber_Multiply at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+slot_nb_add at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
+PyNumber_Add at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _TAIL_CALL_BINARY_OP at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
 vectorcall_maybe at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaPkg/.pixi/envs/default/lib/libpython3.15.dylib (unknown line)
@@ -188,7 +141,7 @@ _PyFunction_Vectorcall at /Users/jverzani/julia/SymJ/bench/cas/env_sympy/.CondaP
 PyObject_CallObject at /Users/jverzani/.julia/packages/PythonCall/trYos/src/C/pointers.jl:302 [inlined]
 macro expansion at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/Py.jl:107 [inlined]
 pycallargs at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/builtins.jl:194
-unknown function (ip: 0x11684412b) at (unknown file)
+unknown function (ip: 0x118d9812b) at (unknown file)
 #pycall#25 at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/builtins.jl:213
 jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/julia.h:2319 [inlined]
 jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/builtins.c:876
@@ -201,10 +154,10 @@ jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62
 Py at /Users/jverzani/.julia/packages/PythonCall/trYos/src/Core/Py.jl:357
 jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/julia.h:2319 [inlined]
 jl_f__apply_iterate at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/builtins.c:876
-#integrate#71 at /Users/jverzani/.julia/packages/SymPyCore/l4Bbg/src/SymPy/gen_methods_sympy.jl:33
-integrate at /Users/jverzani/.julia/packages/SymPyCore/l4Bbg/src/SymPy/gen_methods_sympy.jl:33 [inlined]
+#integrate#71 at /Users/jverzani/.julia/packages/SymPyCore/ppZ7j/src/SymPy/gen_methods_sympy.jl:33
+integrate at /Users/jverzani/.julia/packages/SymPyCore/ppZ7j/src/SymPy/gen_methods_sympy.jl:33 [inlined]
 INTEGRATE at /Users/jverzani/julia/SymJ/bench/cas/worker_sympy.jl:22
-unknown function (ip: 0x11713c05f) at (unknown file)
+unknown function (ip: 0x1196b005f) at (unknown file)
 operate at /Users/jverzani/julia/SymJ/bench/cas/core.jl:223
 run_one at /Users/jverzani/julia/SymJ/bench/cas/core.jl:259
 #46 at /Users/jverzani/julia/SymJ/bench/cas/core.jl:283 [inlined]
@@ -249,4 +202,4 @@ jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f60
 true_main at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:985
 jl_repl_entrypoint at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:1152
 unknown function (ip: 0x0) at (unknown file)
-Allocations: 19079547 (Pool: 19079293; Big: 254); GC: 15
+Allocations: 19237693 (Pool: 19237437; Big: 256); GC: 15

@@ -1,15 +1,14 @@
 
-[20464] signal 15: Terminated: 15
+[80996] signal 15: Terminated: 15
 in expression starting at /Users/jverzani/julia/SymJ/bench/cas/core.jl:277
 __psynch_cvwait at /usr/lib/system/libsystem_kernel.dylib (unknown line)
 unknown function (ip: 0x0) at (unknown file)
 _RNvNtNtCs6gCBKmyQrp3_10num_bigint7biguint5shift12biguint_shr2 at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
 _RNvXsl_NtNtCs6gCBKmyQrp3_10num_bigint7biguint5shiftNtB7_7BigUintINtNtNtCsjSAAZcmtVt9_4core3ops3bit9ShrAssignyE10shr_assign at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
 _RNvXsh_NtCs6gCBKmyQrp3_10num_bigint7biguintNtB5_7BigUintNtCs6k64R6XsmHi_11num_integer7Integer3gcd at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
-_RNvMs_Cs3kXh652MuwA_12num_rationalINtB4_5RatioNtNtCs6gCBKmyQrp3_10num_bigint6bigint6BigIntE6reduceCsi5MQ850qW36_4rssn at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
-_RNvXsa_Cs3kXh652MuwA_12num_rationalINtB5_5RatioNtNtCs6gCBKmyQrp3_10num_bigint6bigint6BigIntEINtNtNtCsjSAAZcmtVt9_4core3ops5arith3MulBJ_E3mulCsi5MQ850qW36_4rssn at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
-_RNvNtNtNtCsi5MQ850qW36_4rssn5rules4poly11multifactor16poly_primitive_z at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
-_RNvNtNtNtCsi5MQ850qW36_4rssn5rules4poly11multifactor8poly_gcd at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
+_RNvXs9_Cs3kXh652MuwA_12num_rationalINtB5_5RatioNtNtCs6gCBKmyQrp3_10num_bigint6bigint6BigIntENtNtNtCsjSAAZcmtVt9_4core3ops5arith3Mul3mulCsi5MQ850qW36_4rssn at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
+_RNvMs6_NtNtCsi5MQ850qW36_4rssn5graph6numberNtB5_6Number3mul at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
+_RNvMs_NtNtNtCsi5MQ850qW36_4rssn5rules4poly4reprNtB4_4Poly9div_exact at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
 _RNCNvNtNtNtCsi5MQ850qW36_4rssn5rules4poly11multifactor8poly_gcdsd_0B9_ at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
 _RNvNtNtNtCsi5MQ850qW36_4rssn5rules4poly11multifactor8poly_gcd at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
 _RNCNvNtNtNtCsi5MQ850qW36_4rssn5rules4poly11multifactor8poly_gcdsd_0B9_ at /Users/jverzani/julia/RSSN/lib/librssn.dylib (unknown line)
@@ -31,7 +30,7 @@ compute at /Users/jverzani/julia/RSSN/src/session.jl:407 [inlined]
 compute at /Users/jverzani/julia/RSSN/src/session.jl:407 [inlined]
 call at /Users/jverzani/julia/SymJ/bench/cas/worker_rssn.jl:15
 GCD at /Users/jverzani/julia/SymJ/bench/cas/worker_rssn.jl:18
-unknown function (ip: 0x112c3c1f7) at (unknown file)
+unknown function (ip: 0x116ee41f7) at (unknown file)
 operate at /Users/jverzani/julia/SymJ/bench/cas/core.jl:216
 run_one at /Users/jverzani/julia/SymJ/bench/cas/core.jl:259
 #46 at /Users/jverzani/julia/SymJ/bench/cas/core.jl:283 [inlined]
@@ -76,7 +75,7 @@ jl_apply at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f60
 true_main at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:985
 jl_repl_entrypoint at /Users/julia/.julia/scratchspaces/a66863c6-20e8-4ff4-8a62-49f30b1f605e/agent-cache/macos-honeycrisp-P2C257CXGN.1/019ebd63-635e-4155-b60a-9d2815900786/protected/build/macos-honeycrisp-P2C257CXGN-1/julialang/julia-ci/src/jlapi.c:1152
 unknown function (ip: 0x0) at (unknown file)
-Allocations: 11798457 (Pool: 11798364; Big: 93); GC: 9
+Allocations: 13333328 (Pool: 13333221; Big: 107); GC: 11
 DBG poly_part: singular, rows=11 cols=9
 DBG poly_part: singular, rows=18 cols=15
 DBG poly_part: singular, rows=10 cols=9
