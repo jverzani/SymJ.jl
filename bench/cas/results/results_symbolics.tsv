@@ -96,7 +96,7 @@ R	45	solved	verified	1.5977280139923096	0.006944894790649414	(-(1//2) - (5//2)*x
 S	46	1.796344233418016e9
 R	46	solved	verified	2.4503839015960693	0.008260011672973633	(-1//4) / (1 + x) + (1//4) / (-1 + x) + (-1//2) / ((1//1) + x^2)
 S	47	1.796344235884326e9
-R	47	error	none	0.0041620731353759766	NaN	MethodError: no method matching rationalize(::SymbolicUtils.BasicSymbolicImpl.var"typeof(BasicSymbolicImpl)"{SymReal}) The function `rationalize` exists, but no method is defined for this combination of argument types. Closest candidates are: rationalize(!Matched::Type{var"#490#T"}, !Matched::IrrationalConstants.Logten; tol) where var"#490#T"<:Integer @ IrrationalConstants ~/.julia/packages/Irrati
+R	47	error	none	0.0041620731353759766	NaN	MethodError: no method matching rationalize(::SymbolicUtils.BasicSymbolicImpl.var"typeof(BasicSymbolicImpl)"{SymReal}) The function `rationalize` exists, but no method is defined for this combination of argument types. Closest candidates are: rationalize(!Matched::Type{var"#490#T"}, !Matched::IrrationalConstants.Logten; tol) where var"#490#T"<:Integer
 S	48	1.796344236352135e9
 R	48	solved	verified	0.054968833923339844	5.507469177246094e-5	(x^x)*log(x) + (x^(-1 + x))*x
 S	49	1.79634423660474e9
@@ -132,7 +132,7 @@ R	63	solved	verified	2.9824259281158447	0.0011799335479736328	[slog(2)]
 S	64	1.796344242148936e9
 R	64	solved	verified	0.027495861053466797	0.0006041526794433594	[slog(8) / slog(2)]
 S	65	1.796344242209664e9
-R	65	error	none	4.242228984832764	NaN	MethodError: no method matching iterate(::Nothing) The function `iterate` exists, but no method is defined for this combination of argument types. Closest candidates are: iterate(!Matched::Base.AsyncGenerator, !Matched::Base.AsyncGeneratorState) @ Base asyncmap.jl:320 iterate(!Matched::Base.AsyncGenerator) @ Base asyncmap.jl:320 iterate(!Matched::Compiler.MethodLookupResult, Any...) @ Base ~/.juli
+R	65	error	none	4.242228984832764	NaN	MethodError: no method matching iterate(::Nothing) The function `iterate` exists, but no method is defined for this combination of argument types. Closest candidates are: iterate(!Matched::Base.AsyncGenerator, !Matched::Base.AsyncGeneratorState) iterate(!Matched::Base.AsyncGenerator) iterate(!Matched::Compiler.MethodLookupResult, Any...)
 S	66	1.796344246498571e9
 R	66	solved	verified	0.36664485931396484	0.004344940185546875	[3]
 S	67	1.796344246938135e9
