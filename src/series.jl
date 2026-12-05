@@ -629,8 +629,8 @@ function _asbuild(f)
     _AS(plain[], filter(q -> !_isexact0(q.p), pcs))
 end
 
-_asadd(a::_AS, b::_AS) = _asbuild(add -> foreach(t -> add(t...), vcat(_allpieces(a), _allpieces(b))))
-_asscale(a::_AS, c::Sym) = _asbuild(add -> foreach(((G, k, H, p),) -> add(G, k, H, _psscale(p, c)), _allpieces(a)))
+_asadd(a::_AS, b::_AS) = _asbuild(add -> (for t in vcat(_allpieces(a), _allpieces(b)); add(t...); end))
+_asscale(a::_AS, c::Sym) = _asbuild(add -> (for (G, k, H, p) in _allpieces(a); add(G, k, H, _psscale(p, c)); end))
 
 function _asmul(a::_AS, b::_AS)
     _asbuild() do add

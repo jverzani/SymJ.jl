@@ -2075,8 +2075,8 @@ function _circ_bases_walk!(seen, nfn, M::_Circ, n::Sym)
         t = _circ_expsplit(u, M)
         t === nothing || add!(t...)
     end
-    foreach(a -> _circ_bases_walk!(seen, nfn, M, a), n.args)
-    foreach(a -> _circ_bases_walk!(seen, nfn, M, a), n.exps)
+    for a in n.args; _circ_bases_walk!(seen, nfn, M, a); end
+    for a in n.exps; _circ_bases_walk!(seen, nfn, M, a); end
 end
 # the base angles: arguments with their numeric content taken out, each with the gcd of
 # the multiples it appears with (args x/2 and x: base x/2)
@@ -2537,7 +2537,7 @@ function _denest_mq(b::Sym)
     X = _mq_parse(b)
     X === nothing && return nothing
     count(k -> !isempty(k), keys(X)) >= 2 || return nothing      # (one surd: _denest)
-    allowed = sort!(unique!(reduce(vcat, collect(keys(X)))))
+    allowed = sort!(unique!(Int[i for k in keys(X) for i in k]))     # (typed: see _gcd_monomial)
     length(allowed) <= 5 || return nothing
     Y = _mq_sqrt(X, allowed, 0)
     Y === nothing && return nothing
@@ -2703,7 +2703,7 @@ function _cancel_halfpowers_find!(m, e)
             _isnamed(b) && x.kind == NUMBER && _denominator(x.num) == 2 && (m[b] = Sym(Symbol("_half_", b)))
         end
     end
-    foreach(a -> _cancel_halfpowers_find!(m, a), e.args)
+    for a in e.args; _cancel_halfpowers_find!(m, a); end
 end
 
 # (for _cancel_halfpowers) e with each symbol s in m as its variable u squared

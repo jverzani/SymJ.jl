@@ -79,3 +79,22 @@ end
     @test ForwardDiff.derivative(w, 1.5) ≈ diff(w, x)(1.5)
     @test ForwardDiff.gradient(v -> lambdify(x^2 * y, x, y)(v...), [2.0, 3.0]) ≈ [12.0, 4.0]
 end
+
+@testset "precompiled code survives packages extending foreach and lastindex" begin
+    # JSON's lazy types add foreach and lastindex methods; a call to either on a value
+    # inferred only abstractly made Julia discard thousands of SymJ's compiled methods,
+    # and the first diff recompiled for 6-7 s (SymJOSR). The same methods for two dummy
+    # types, in a fresh process: the first diff should compile (next to) nothing.
+    code = """
+    using SymJ
+    struct _LazyA{T} <: AbstractVector{T} end
+    struct _LazyB{T} <: AbstractDict{String,T} end
+    Base.foreach(f, x::Union{_LazyA{T},_LazyB{T}}) where {T} = nothing
+    Base.lastindex(x::Union{_LazyA{T},_LazyB{T}}) where {T} = 0
+    @syms x
+    f = SymJ.SymFunction(:f)
+    print(@timed(diff(f(x)^2, x)).compile_time)
+    """
+    out = read(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`, String)
+    @test parse(Float64, last(split(out))) < 1.0
+end

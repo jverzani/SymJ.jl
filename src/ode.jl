@@ -369,8 +369,8 @@ function _ode_parse_walk(ders, yx, x, e)
         ders[e] = o
         return
     end
-    foreach(a -> _ode_parse_walk(ders, yx, x, a), e.args)
-    foreach(a -> _ode_parse_walk(ders, yx, x, a), e.exps)
+    for a in e.args; _ode_parse_walk(ders, yx, x, a); end
+    for a in e.exps; _ode_parse_walk(ders, yx, x, a); end
 end
 
 function _ode_parse(eq::Relation, yx::Sym)
@@ -2187,7 +2187,7 @@ function _lie2_kernels!(ks::Vector{Sym}, e::Sym, vars::Vector{Sym})
     k = e.kind
     (k == SYMBOL || k == PARAMETER) && return e
     if k == ADD || k == MUL
-        foreach(q -> _lie2_kernels!(ks, q, vars), arguments(e))
+        for q in arguments(e); _lie2_kernels!(ks, q, vars); end
         return e
     end
     if k == POW && e.args[2].kind == NUMBER && isinteger(e.args[2].num) && !_eq(e.args[1], E)
@@ -2710,15 +2710,15 @@ function _odesys_parse_walk(ders, yxs, t, e)
             o isa Int && (ders[j][e] = o; return)
         end
     end
-    foreach(a -> _odesys_parse_walk(ders, yxs, t, a), e.args)
-    foreach(a -> _odesys_parse_walk(ders, yxs, t, a), e.exps)
+    for a in e.args; _odesys_parse_walk(ders, yxs, t, a); end
+    for a in e.exps; _odesys_parse_walk(ders, yxs, t, a); end
 end
 
 # the equations F = 0 in placeholders: Ys[j][k + 1] for the k-th derivative of unknown j
 function _odesys_parse(eqs, yxs, t)
     ders = [Dict{Sym,Int}() for _ in yxs]
     Fs0 = Sym[lhs(eq) - rhs(eq) for eq in eqs]
-    foreach(e -> _odesys_parse_walk(ders, yxs, t, e), Fs0)
+    for e in Fs0; _odesys_parse_walk(ders, yxs, t, e); end
     ns = [isempty(d) ? 0 : maximum(values(d)) for d in ders]
     # (an unknown may appear without derivatives, an algebraic one, if another has some)
     all(iszero, ns) && throw(ArgumentError("dsolve: no derivative of an unknown in the equations"))
