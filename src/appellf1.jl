@@ -8,8 +8,8 @@
 #     equations, reductions in the parameters and variables, and transformations to
 #     Gauss's ₂F₁.
 #  2. F. D. Colavecchia, G. Gasaneo and J. E. Miraglia, "Numerical evaluation of Appell's
-#     F1 hypergeometric function", Comput. Phys. Commun. 138 (2001) 29–43: the method of
-#     analytic continuation by the third-order linear ODE along a ray (zx, zy).
+#     F1 hypergeometric function", Computer Physics Communications 138 (2001) 29–43: the
+#     method of analytic continuation by the third-order linear ODE along a ray (zx, zy).
 #  3. Standard numerical analysis: the reflection formula, upward recurrence and Stirling's
 #     series with exact Bernoulli numbers (Akiyama–Tanigawa) for Γ of complex arguments in
 #     any precision (appellf1/gamma.jl); Taylor series continuation of linear ODEs with
