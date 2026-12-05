@@ -322,6 +322,19 @@ end
     isnum(v) = v isa Sym && v.kind == SymJ.NUMBER
     @test match(P(:(~n::$isnum * ~x)), 3a) == D(:n => 3, :x => a)
     @test match(P(:(~n::$isnum * sin(~x))), a * sin(t)) === nothing
+    # a sum's structured parts are matched before its slots-only parts: (~u)^2 fixes u from a
+    # squared factor, so with none ~!b*~u never tries the groups of each term's factors
+    # (SymJOSR: a 54-term sum took 1.6 s in u's predicate)
+    ncalls = Ref(0)
+    counted(v) = (ncalls[] += 1; true)
+    @syms p1 p2 p3 p4
+    s6 = sum(prod(q) for q in ((a, b, c, t), (a, b, p1, t), (b, c, p2, t), (a, c, p3, t), (a, p4, t, y), (b, c, p1, p4)))
+    @test match(P(:(~!b * ~u::$counted + ~!c * (~u::$counted)^2)), s6) === nothing
+    @test ncalls[] == 0
+    @test match(P(:(~!b * ~u + ~!c * (~u)^2)), 3t + 5t^2) == D(:b => 3, :u => t, :c => 5)
+    # a time limit inside a predicate is not a failed predicate
+    tl(v) = throw(SymJ.TimeLimitExceeded(1.0))
+    @test_throws SymJ.TimeLimitExceeded match(P(:(sin(~x::$tl))), sin(t))
     # occursin
     @test occursin(P(:(sin(~x)^2)), 1 + sin(t)^2) && !occursin(P(:(cos(~x))), 1 + sin(t)^2)
     @test occursin(P(:(exp(~u))), x * exp(2x)) && string(P(:(~!a * sin(~x) + ~~r))) == "pattern(sin(~x)*~!a + ~~r)"

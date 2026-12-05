@@ -212,7 +212,15 @@ end
 # defaults first, then scaled slots, then slots with predicates, each as written: so the
 # number in 3x goes to ~b in ~b*~x, whatever the slots' names
 _slot_order(slots, P) = sort(slots; by = s -> (s.flavor == _SL_DEF ? 0 : s.num != N1 ? 1 : s.pred !== nothing ? 2 : 3, P.order[s.name]))
-_written_order(kids, P) = sort(kids; by = q -> minimum((P.order[n] for n in _slotnames!(Set{Symbol}(), q.sym)); init = typemax(Int)))
+# the parts of a sum or product: those with structure of their own (a power, a function,
+# a literal factor) before those made of slots only, each group as written. A structured
+# part matches few elements, so it binds its slots early: in ~!b*~u + ~!c*(~u)^2 the
+# square fixes u from a squared factor, before ~!b*~u tries every group of every term's
+# factors (a 54-term sum: 1.6 s, nearly all in ~u's predicate; SymJOSR)
+_written_order(kids, P) = sort(kids; by = q -> (_slots_only(q) ? 1 : 0,
+                                                minimum((P.order[n] for n in _slotnames!(Set{Symbol}(), q.sym)); init = typemax(Int))))
+_slots_only(q::_PNode) = q.kind == _P_SLOT ||
+    ((q.kind == _P_ADD || q.kind == _P_MUL) && isempty(q.literals) && all(_slots_only, q.kids))
 
 """
     SymJ.Pattern
@@ -321,7 +329,10 @@ _same(a::Sym, b::Sym) = _eq(a, b)
 _same(a::Vector{Sym}, b::Vector{Sym}) = length(a) == length(b) && all(i -> _eq(a[i], b[i]), eachindex(a))
 _same(a, b) = isequal(a, b)
 
-_predok(f, v) = try f(v) === true catch; false end
+_predok(f, v) = try f(v) === true catch err
+    err isa TimeLimitExceeded && rethrow()     # (a time limit is not a failed predicate)
+    false
+end
 
 function _bind(B::_Binds, name::Symbol, v, pred, k::_Goal)
     old = _getb(B, name)
