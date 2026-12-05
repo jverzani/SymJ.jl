@@ -1,0 +1,40 @@
+# Appell's F1 (src/appellf1.jl): the numeric code with the AppellF1 package's tests, in a
+# module of their own (their helpers q, relerr), and F1 on expressions
+module AppellF1Tests
+using SymJ, Test
+
+@testset "appellf1" begin
+    @testset "building blocks" begin
+        include(joinpath(@__DIR__, "appellf1", "parts.jl"))
+    end
+    @testset "numeric" begin
+        include(joinpath(@__DIR__, "appellf1", "api.jl"))
+    end
+    @testset "on expressions" begin
+        F1 = SymJ.appellf1
+        @syms x y a
+        e = F1(1, 2, 3, 4, x, y)
+        @test e isa Sym
+        @test string(e) == "appellf1(1, 2, 3, 4, x, y)"
+        # reductions: 1 at x = y = 0, ₂F₁ when x = 0, y = 0 or x = y
+        @test F1(a, 2, 3, 4, 0, 0) == 1
+        @test F1(0, 2, 3, 4, x, y) == 1
+        @test F1(1, 2, 3, 4, 0, y) == SymJ.apply_function(:_₂F₁, Sym[1, 3, 4, y])
+        @test F1(1, 2, 3, 4, x, 0) == SymJ.apply_function(:_₂F₁, Sym[1, 2, 4, x])
+        @test F1(1, 2, 3, 4, x, x) == SymJ.apply_function(:_₂F₁, Sym[1, 5, 4, x])
+        # derivatives in x and y: a b1/c F1(a + 1; b1 + 1, b2; c + 1), and with b2
+        @test diff(e, x) == F1(2, 3, 3, 5, x, y) / 2
+        @test diff(e, y) == 3 * F1(2, 2, 4, 5, x, y) / 4
+        h = 1e-6
+        @test isapprox(N(subs(diff(e, x), x => 0.2, y => -0.3)),
+                       (F1(1, 2, 3, 4, 0.2 + h, -0.3) - F1(1, 2, 3, 4, 0.2 - h, -0.3)) / 2h; rtol = 1e-8)
+        # values: N, evalf, lambdify agree with the numeric function
+        v = F1(1, 2, 3, 4, 0.2, -0.3)
+        @test N(subs(e, x => 0.2, y => -0.3)) ≈ v
+        @test lambdify(e, x, y)(0.2, -0.3) ≈ v
+        w = SymJ.evalf(subs(e, x => Sym(1) // 5, y => -Sym(3) // 10), BigFloat, 200)
+        @test w isa BigFloat
+        @test abs(w - setprecision(() -> F1(big(1), 2, 3, 4, big(1) / 5, -big(3) / 10), BigFloat, 200)) < big(10)^-55
+    end
+end
+end
