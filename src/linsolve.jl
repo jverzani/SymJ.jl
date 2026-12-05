@@ -133,7 +133,7 @@ function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple
         return r isa Cases ? _map_cases(keep, r) : keep(r)
     end
     uvars = Sym[Sym(v) for v in vars]
-    all(_isnamed, uvars) || return with(_NOT_PARAMS => unique!(reduce(vcat, map(_named, uvars)))) do
+    all(_isnamed, uvars) || return with(_NOT_PARAMS => unique!(Sym[s for v in uvars for s in _named(v)])) do   # (typed: see _factsyms)
         _solve_for_calls((es, vs, _) -> solve(es, vs), collect(Relation, eqs), uvars)
     end
     if any(e -> e.op === :ne, eqs) && any(e -> e.op === :eq, eqs) && all(e -> e.op in (:eq, :ne), eqs)

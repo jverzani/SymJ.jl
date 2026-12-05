@@ -382,7 +382,7 @@ _subsfact(f::Membership, sub) = f
 _subsfact(f::FactAnd, sub) = FactAnd(Any[_subsfact(g, sub) for g in f.facts])
 _subsfact(f::FactOr, sub) = FactOr(Any[_subsfact(g, sub) for g in f.facts])
 
-_named(e::Sym) = sort!(collect(free_symbols(e) ∪ free_parameters(e)); lt = _lt)
+_named(e::Sym)::Vector{Sym} = sort!(collect(Sym, free_symbols(e) ∪ free_parameters(e)); lt = _lt)
 # the symbols of e that occur outside function calls
 _bare_symbols_visit!(out, t) = t.kind == FN ? nothing : (_isnamed(t) ? push!(out, t) : (foreach(a -> _bare_symbols_visit!(out, a), t.args); t.kind == MUL && foreach(a -> _bare_symbols_visit!(out, a), t.exps)))
 function _bare_symbols(e::Sym)
@@ -515,10 +515,17 @@ function _constfact(f)
                     (any(==(true), vs) ? true : all(==(false), vs) ? false : nothing)
 end
 
-function _factsyms(f)
+# (a Vector{Sym} built in a loop: unique! on reduce(vcat, …) of a recursive generator was
+# an abstract call to lastindex, and a package adding a lastindex method (JSON's lazy
+# types) invalidated thousands of methods above it; SymJOSR)
+function _factsyms(f)::Vector{Sym}
     f isa Relation && return _named(f.lhs - f.rhs)
-    f isa Membership && return [f.x]
-    unique!(reduce(vcat, (_factsyms(g) for g in f.facts); init = Sym[]))
+    f isa Membership && return Sym[f.x]
+    out = Sym[]
+    for g in f.facts
+        append!(out, _factsyms(g))
+    end
+    unique!(out)
 end
 function _factset(f, x::Sym)::SymSet
     f isa FactAnd && return reduce(∩, (_factset(g, x) for g in f.facts))

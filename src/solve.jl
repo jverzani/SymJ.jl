@@ -572,7 +572,7 @@ function _product_factors(e::Sym, n::Sym, x::Sym)
     e.kind == MUL && return _factor_pairs(e)
     n.kind == MUL && return _factor_pairs(n)
     n.kind == ADD && iszero(n.num) || return nothing
-    terms = [Sym(c) * a for (c, a) in zip(n.coefs, n.args)]
+    terms = Sym[Sym(c) * a for (c, a) in zip(n.coefs, n.args)]     # (typed: see _factsyms)
     common = Dict{Sym,Sym}(b => p for (b, p) in _factor_pairs(terms[1]) if has(b, x) || has(p, x))
     for t in terms[2:end]
         ft = Dict{Sym,Sym}(_factor_pairs(t))
