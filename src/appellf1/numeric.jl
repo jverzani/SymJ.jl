@@ -299,14 +299,14 @@ function _appellf1_ode_polynomials(a::S, b1::S, b2::S, c::S, x::S, y::S) where {
 end
 
 # Continue Y = [w, w', …] from t = z0 to t = 1. Real singular points on (z0, 1) — which
-# arise only for complex parameters with real x > 1 or y > 1, on the branch cut — are
-# passed below, along a small triangle, so the result is the limit from below,
-# F(x - i0), the same side that principal powers and logs take.
+# arise only for complex x > 1 or y > 1 on the branch cut — are passed along a small
+# triangle. The side follows IEEE signed zeros, as Julia's functions do: x + 0.0im is the
+# limit from above, F(x + i0), and x - 0.0im the limit from below.
 function _continue_ray(P::AbstractVector, Y::AbstractVector, z0::T, singular) where {T<:AbstractFloat}
     # singular points on the segment (z0, 1), or so near it that the straight path would
     # crawl past them in steps of their distance (an imaginary part of 1e-17 from rounding,
-    # as in SymJOSR's checks): each is passed by a triangle on the side away from it, below
-    # the axis for a point exactly on it. Points farther off keep the straight path.
+    # as in SymJOSR's checks): each is passed by a triangle on the side away from it. Points
+    # farther off keep the straight path.
     onpath = Tuple{T,T,Int}[]                 # (σ, triangle size r, side)
     for s in singular
         σ = real(s)
@@ -316,7 +316,9 @@ function _continue_ray(P::AbstractVector, Y::AbstractVector, z0::T, singular) wh
             s2 === s || (r = min(r, abs(s2 - s) / 3))
         end
         # (r: clear of the path's ends and of the other singular points)
-        abs(imag(s)) < r / 4 && push!(onpath, (σ, r, imag(s) < 0 ? 1 : -1))
+        # (the side by the sign bit, as IEEE signed zeros say: x = X + 0.0im, approached from
+        # above, has s = 1/x = 1/X - 0.0im, passed above)
+        abs(imag(s)) < r / 4 && push!(onpath, (σ, r, signbit(imag(s)) ? 1 : -1))
     end
     sort!(onpath)
     if isempty(onpath)

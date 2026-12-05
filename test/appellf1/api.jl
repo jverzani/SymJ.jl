@@ -122,27 +122,34 @@ relerr(v, r) = abs(v - r) / abs(r)
 
     @testset "complex arguments on the branch cut (x > 1 or y > 1, imag = 0), $T" for (T, tol) in
             ((Float64, 1e-11), (BigFloat, big"1e-65"))
-        # Convention: the limit from below, F(x - i0), as with principal powers and logs
-        # of 1 - x computed as one(S) - x.
+        # Convention: IEEE signed zeros choose the side, x + 0.0im the limit from above,
+        # F(x + i0). The closed forms take 1 - x with the zero's sign kept (om): one(S) - x
+        # would give 1 - x + 0.0im, the other side.
         setprecision(BigFloat, 256) do
             C = Complex{T}
             o = one(C)
+            om(z) = complex(1 - real(z), -imag(z))       # 1 - z, the sign of a zero kept
             a, b1, b2 = C(3) / 10, C(6) / 5, -C(7) / 10
             # a = c closed form (1 - x)^(-b1) (1 - y)^(-b2), forced through the ODE path
             # (the public appellf1 would take the a == c shortcut)
-            for (x, y) in ((C(3) / 2, C(1) / 10), (C(1) / 10, C(3) / 2), (C(3) / 2, C(5) / 4))
+            for (x, y) in ((C(3) / 2, C(1) / 10), (C(1) / 10, C(3) / 2), (C(3) / 2, C(5) / 4)), s in (1, -1)
+                x, y = complex(real(x), s * zero(T)), complex(real(y), s * zero(T))      # ±0.0im
                 v = SymJ.AppellF1Numeric._appellf1_ray_ode(a, b1, b2, a, x, y)
-                @test relerr(v, (o - x)^(-b1) * (o - y)^(-b2)) < tol
+                @test relerr(v, om(x)^(-b1) * om(y)^(-b2)) < tol
             end
-            # 2F1(1, 1; 2; z) = -log(1 - z) / z, through the x = 0 reduction
-            z = C(3) / 2
-            @test relerr(SymJ.appellf1(o, C(3) / 10, o, C(2), zero(C), z), -log(o - z) / z) < tol
+            # 2F1(1, 1; 2; z) = -log(1 - z) / z, through the x = 0 reduction, either side
+            for z in (complex(T(3) / 2, zero(T)), complex(T(3) / 2, -zero(T)))
+                @test relerr(SymJ.appellf1(o, C(3) / 10, o, C(2), zero(C), z), -log(om(z)) / z) < tol
+            end
         end
     end
-    # the value on the cut is the limit from below, not from above
-    v0 = SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5, 0.1)
-    @test isapprox(v0, SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5 - 1e-9im, 0.1); rtol = 1e-6)
-    @test !isapprox(v0, SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5 + 1e-9im, 0.1); rtol = 1e-2)
+    # on the cut, x + 0.0im is the limit from above and x - 0.0im from below (a real x
+    # becomes x + 0.0im)
+    vp = SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5, 0.1)
+    vm = SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, complex(1.5, -0.0), 0.1)
+    @test isapprox(vp, SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5 + 1e-9im, 0.1); rtol = 1e-6)
+    @test isapprox(vm, SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5 - 1e-9im, 0.1); rtol = 1e-6)
+    @test !isapprox(vp, vm; rtol = 1e-2)
 
     @test_throws DomainError SymJ.appellf1(0.3, 1.2, -0.7, 2.5, 1.5, 0.1)
     @test SymJ.appellf1(complex(0.3), 1.2, -0.7, 2.5, 1.5, 0.1) isa ComplexF64

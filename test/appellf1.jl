@@ -22,10 +22,12 @@ using SymJ, Test
         @test imag(above) < 0 < imag(below)
         @test F1(p..., X + 1.816005099338675e-16im, Y + 4.421749029865876e-17im) ≈ above rtol = 1e-7
         @test F1(p..., X - 1e-16im, Y - 4e-17im) ≈ below rtol = 1e-7
-        @test F1(p..., X + 0im, Y + 0im) ≈ below rtol = 1e-7      # exactly on the cut: from below
+        # on the cut, signed zeros choose the side (IEEE, as Julia's sqrt(-1 ± 0.0im))
+        @test F1(p..., complex(X, 0.0), complex(Y, 0.0)) ≈ above rtol = 1e-7
+        @test F1(p..., complex(X, -0.0), complex(Y, -0.0)) ≈ below rtol = 1e-7
         @test F1(p..., X + 1e-3im, Y + 1e-3im) ≈ conj(F1(p..., X - 1e-3im, Y - 1e-3im))
         # SymJ's time limit reaches the continuation
-        @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> F1(p..., X + 0im, Y + 0im), 0)
+        @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> F1(p..., complex(X, 0.0), complex(Y, 0.0)), 0)
     end
     @testset "on expressions" begin
         F1 = SymJ.appellf1
