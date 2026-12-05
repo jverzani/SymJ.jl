@@ -18,7 +18,7 @@ const _COMMANDS = (
     # expressions and polynomials
     :isconstant, :coeff, :numer_denom, :lambdify_expr, :minimal_polynomial,
     :factor_squarefree, :squarefree_part, :nterms, :divexact, :estimate_expand_size,
-    :with_time_limit, :TimeLimitExceeded, :time_remaining_before_limit,
+    :with_time_limit, :TimeLimitExceeded, :time_remaining_before_limit, :appellf1,
     # linear algebra
     :rref, :charpoly, :jordan_form, :permanent, :rotation_matrix, :hermite_normal_form,
     :hermite_normal_decomp, :smith_normal_form, :smith_normal_decomp,
