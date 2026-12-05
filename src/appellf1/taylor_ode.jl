@@ -82,14 +82,16 @@ function taylor_step(P::AbstractVector, Y::AbstractVector, z0::T, h::T;
     out
 end
 
-#     taylor_continue(P, Y, za, zb; singular = (), fraction = 1/2, maxstep = Inf)
+#     taylor_continue(P, Y, za, zb; singular = (), fraction = 1/2, maxstep = Inf, maxsteps = 10^5)
 #
 # Continue the solution with derivatives `Y` at `za` along the real segment to `zb`,
 # in steps of `fraction` times the distance to the nearest point of `singular` (the
 # zeros of P_r, real or complex), and at most `maxstep`. Returns the derivatives at `zb`.
-# The segment must not pass through a singular point.
+# The segment must not pass through a singular point; a path that nearly does, taking
+# more than `maxsteps` steps, is an error. SymJ's time limit (with_time_limit) is checked
+# at each step.
 function taylor_continue(P::AbstractVector, Y::AbstractVector, za::T, zb::T;
-                         singular = (), fraction = 1 // 2, maxstep = T(Inf)) where {T<:AbstractFloat}
+                         singular = (), fraction = 1 // 2, maxstep = T(Inf), maxsteps::Integer = 10^5) where {T<:AbstractFloat}
     for s in singular
         if isreal(s) && min(za, zb) <= real(s) <= max(za, zb)
             throw(ArgumentError("taylor_continue: the path from $za to $zb meets the singular point $s"))
@@ -98,7 +100,11 @@ function taylor_continue(P::AbstractVector, Y::AbstractVector, za::T, zb::T;
     z = za
     Yc = collect(Y)
     dir = sign(zb - za)
+    nsteps = 0
     while z != zb
+        _check_deadline()
+        (nsteps += 1) > maxsteps &&
+            throw(ArgumentError("taylor_continue: more than $maxsteps steps from $za to $zb (a singular point near the path)"))
         ρ = isempty(singular) ? T(Inf) : minimum(abs(z - s) for s in singular)
         iszero(ρ) && throw(ArgumentError("taylor_continue: the path meets a singular point"))
         step = min(T(fraction) * ρ, T(maxstep))

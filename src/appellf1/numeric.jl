@@ -303,19 +303,29 @@ end
 # passed below, along a small triangle, so the result is the limit from below,
 # F(x - i0), the same side that principal powers and logs take.
 function _continue_ray(P::AbstractVector, Y::AbstractVector, z0::T, singular) where {T<:AbstractFloat}
-    onpath = sort!([real(s) for s in singular if isreal(s) && z0 < real(s) < 1])
+    # singular points on the segment (z0, 1), or so near it that the straight path would
+    # crawl past them in steps of their distance (an imaginary part of 1e-17 from rounding,
+    # as in SymJOSR's checks): each is passed by a triangle on the side away from it, below
+    # the axis for a point exactly on it. Points farther off keep the straight path.
+    onpath = Tuple{T,T,Int}[]                 # (σ, triangle size r, side)
+    for s in singular
+        σ = real(s)
+        z0 < σ < 1 || continue
+        r = min(σ - z0, one(T) - σ) / 3
+        for s2 in singular
+            s2 === s || (r = min(r, abs(s2 - s) / 3))
+        end
+        # (r: clear of the path's ends and of the other singular points)
+        abs(imag(s)) < r / 4 && push!(onpath, (σ, r, imag(s) < 0 ? 1 : -1))
+    end
+    sort!(onpath)
     if isempty(onpath)
         return taylor_continue(P, Y, z0, one(T); singular = singular)
     end
-    # waypoints: z0, …, σ - r, σ - i r, σ + r, …, 1
+    # waypoints: z0, …, σ - r, σ ∓ i r, σ + r, …, 1
     pts = Complex{T}[z0]
-    for (i, σ) in enumerate(onpath)
-        # keep each triangle well clear of the path's ends and of other singular points
-        r = min(σ - z0, one(T) - σ) / 3
-        for s in singular
-            s == σ || (r = min(r, abs(s - σ) / 3))
-        end
-        append!(pts, (σ - r, complex(σ, -r), σ + r))
+    for (σ, r, side) in onpath
+        append!(pts, (σ - r, complex(σ, side * r), σ + r))
     end
     push!(pts, one(T))
     Yc = collect(Y)
@@ -325,10 +335,6 @@ function _continue_ray(P::AbstractVector, Y::AbstractVector, z0::T, singular) wh
     end
     return Yc
 end
-
-# Continue along the straight segment from tA to tB in the complex plane, via
-# t = tA + Δ s with s ∈ [0, 1]: u(s) = w(tA + Δ s) satisfies
-# Σ_k P_k(tA + Δ s) Δ^(-k) u^(k)(s) = 0 and u^(k) = Δ^k w^(k).
 function _continue_segment(P::AbstractVector, Y::AbstractVector, tA::Complex{T}, tB::Complex{T}, singular) where {T<:AbstractFloat}
     Δ = tB - tA
     r = length(P) - 1

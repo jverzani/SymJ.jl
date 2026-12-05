@@ -19,6 +19,7 @@
 # no mpmath code is included.
 
 module AppellF1Numeric
+import ..SymJ: _check_deadline     # (taylor_continue: SymJ's time limit)
 include("appellf1/gamma.jl")
 include("appellf1/taylor_ode.jl")
 include("appellf1/numeric.jl")

@@ -10,6 +10,23 @@ using SymJ, Test
     @testset "numeric" begin
         include(joinpath(@__DIR__, "appellf1", "api.jl"))
     end
+    @testset "near the cuts" begin
+        # x, y real > 1 with a rounding-size imaginary part: the singular points of the ODE
+        # along the ray are passed on the side away from them, not crawled past (this
+        # never returned; SymJOSR, RUBI 6.2.3 #45)
+        F1 = SymJ.appellf1
+        p = (0.5, -0.3159478435305918, 0.5, 1.5)
+        X, Y = 5.6607857350757715, 1.3783316930918934
+        above = F1(p..., X + 1e-8im, Y + 1e-8im)
+        below = F1(p..., X - 1e-8im, Y - 1e-8im)
+        @test imag(above) < 0 < imag(below)
+        @test F1(p..., X + 1.816005099338675e-16im, Y + 4.421749029865876e-17im) ≈ above rtol = 1e-7
+        @test F1(p..., X - 1e-16im, Y - 4e-17im) ≈ below rtol = 1e-7
+        @test F1(p..., X + 0im, Y + 0im) ≈ below rtol = 1e-7      # exactly on the cut: from below
+        @test F1(p..., X + 1e-3im, Y + 1e-3im) ≈ conj(F1(p..., X - 1e-3im, Y - 1e-3im))
+        # SymJ's time limit reaches the continuation
+        @test_throws SymJ.TimeLimitExceeded SymJ.with_time_limit(() -> F1(p..., X + 0im, Y + 0im), 0)
+    end
     @testset "on expressions" begin
         F1 = SymJ.appellf1
         @syms x y a
