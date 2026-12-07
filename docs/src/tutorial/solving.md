@@ -316,7 +316,7 @@ x), x)), x0, Roots.Newton())`.
 
 ### Systems
 
-A system of equations gives a vector of solutions, each a `Dict` from the unknowns to their values. A linear system's answer is a single solution (possibly in terms of free unknowns), yet a vector is returned:
+A system of equations gives a vector of solutions, each an `OrderedDict` from the unknowns to their values, listed in the order the unknowns were given. A linear system's answer is a single solution (possibly in terms of free unknowns), yet a vector is returned:
 
 ```@example tut
 solve([x + y ~ 3, x - y ~ 1], [x, y])

@@ -761,3 +761,20 @@ end
     @test_throws ArgumentError SymJ.linear_eq_to_matrix([x + y], [x, y])
 end
 
+
+@testset "system solutions list the unknowns in order" begin
+    @syms x y z a
+    s = solve([-x^2 + y ~ 2, x^2 + y ~ 0], [x, y])
+    @test s isa Vector{OrderedDict{Sym,Sym}}
+    @test all(d -> collect(keys(d)) == [x, y], s)
+    @test all(d -> collect(keys(d)) == [y, x], solve([-x^2 + y ~ 2, x^2 + y ~ 0], [y, x]))
+    @test collect(keys(only(solve([x + y + z ~ 1, x - z ~ 0], [z, y, x])))) == [z, y, x]
+    @test only(solve([x + y ~ 3, x - y ~ 1], [x, y])) == Dict(x => 2, y => 1)   # equal to a Dict
+    # inside Cases too
+    c = solve([a * x + y ~ 1, x - y ~ 2], [y, x]; assume = (a ∈ ℝ, a ≧ 0))
+    @test collect(keys(only(c))) == [y, x]
+    # fsolve's systems
+    @test all(d -> collect(keys(d)) == [y, x], SymJ.fsolve([x^3 + y^3 ~ 1, x^2 + y ~ 3], [y, x]))
+    # the type prints by its short name after `using SymJ`
+    @test Base.isexported(SymJ, :OrderedDict)
+end

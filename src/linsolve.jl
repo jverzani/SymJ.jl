@@ -8,7 +8,8 @@
     solve(eqs::AbstractVector{<:Relation}, vars)
 
 Solve a system of equations (written with `~`) for the variables `vars`. The result is a
-vector of solutions, each a `Dict` with every one of `vars` as a key; an inconsistent system
+vector of solutions, each an `OrderedDict` (an `AbstractDict` from OrderedCollections.jl)
+with every one of `vars` as a key, listed in the order of `vars`; an inconsistent system
 gives an empty vector. Both arguments must be vectors (or tuples): one equation in one
 unknown is `solve(eq, x)`, which gives a vector of values instead.
 
@@ -29,14 +30,14 @@ for one equation. `assume` for a system states facts about parameters and unknow
 solutions with `x > 0`; without it the unknowns are complex.
 
 ```julia
-solve([a*x + y ~ 1, x - y ~ 2], [x, y])        # [Dict(x => 3/(a + 1), y => (1 - 2a)/(a + 1))]
+solve([a*x + y ~ 1, x - y ~ 2], [x, y])        # [OrderedDict(x => 3/(a + 1), y => (1 - 2a)/(a + 1))]
 solve([a*x + y ~ 1, x - y ~ 2], [x, y]; assume = (a ~ -1,))   # []
 ```
 
 ```julia
-solve([x + y ~ 3, x - y ~ 1], [x, y])          # [Dict(x => 2, y => 1)]
-solve([x + y + z ~ 1, x - z ~ 0], [x, y, z])    # [Dict(x => z, y => 1 - 2z, z => z)]
-solve([x^2 + y^2 ~ 1, x ~ y], [x, y])          # [Dict(x => -√2/2, y => -√2/2), Dict(x => √2/2, y => √2/2)]
+solve([x + y ~ 3, x - y ~ 1], [x, y])          # [OrderedDict(x => 2, y => 1)]
+solve([x + y + z ~ 1, x - z ~ 0], [x, y, z])    # [OrderedDict(x => z, y => 1 - 2z, z => z)]
+solve([x^2 + y^2 ~ 1, x ~ y], [x, y])          # [OrderedDict(x => -√2/2, y => -√2/2), OrderedDict(x => √2/2, y => √2/2)]
 solve([x*y ~ 1, x + y ~ 3], [x, y])
 ```
 """
@@ -62,6 +63,22 @@ function _solve_ne_after(eqs, vars)
     out
 end
 
+# The user's solutions, each an OrderedDict with its keys in the order of `vars` (then
+# any other keys, sorted): a Dict lists them in hash order. Inside the solvers they stay
+# Dicts; only the outermost call converts. Cases are converted case by case.
+function _ordered(r, vars)
+    r isa Cases && return _map_cases(s -> _ordered(s, vars), r)
+    r isa AbstractVector || return r
+    vs = Sym[Sym(v) for v in vars]
+    [s isa AbstractDict ? _ordered_dict(s, vs) : s for s in r]
+end
+function _ordered_dict(s::AbstractDict, vs::Vector{Sym})
+    ks = collect(keys(s))
+    rank(k) = something(findfirst(v -> _eq(v, k), vs), length(vs) + 1)
+    sort!(ks; lt = (a, b) -> rank(a) != rank(b) ? rank(a) < rank(b) : _lt(a, b))
+    OrderedDict{keytype(s),valtype(s)}(k => s[k] for k in ks)
+end
+
 # equations given with Bools among them (simplify can turn a relation into true): true
 # dropped, false no solutions (MethodError CommonSolve.init(::Vector{Any}, …); SymPy #11659)
 function solve(eqs::AbstractVector, vars::Union{AbstractVector,Tuple}; assume = nothing)
@@ -83,7 +100,7 @@ end
 
 function solve(eqs::AbstractVector{<:Relation}, vars::Union{AbstractVector,Tuple}; assume = nothing)
     # (the user's solve: exact or an error, as for one equation; _SOLVE_STRICT in solve.jl)
-    _SOLVE_STRICT[] === nothing && return with(() -> solve(eqs, vars; assume), _SOLVE_STRICT => true)
+    _SOLVE_STRICT[] === nothing && return _ordered(with(() -> solve(eqs, vars; assume), _SOLVE_STRICT => true), vars)
     # assumptions: about the unknowns, they choose the domain (x ∈ ℝ: abs(x) as ±x, real
     # solutions only) and filter the solutions; about parameters, they decide cases
     if assume !== nothing
