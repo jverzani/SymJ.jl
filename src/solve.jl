@@ -2027,15 +2027,17 @@ function _numeric_roots(c::Vector{Sym})
         n = length(B) - 1
         n == 0 && return Sym[]
         realcoefs = all(b -> iszero(imag(b)), B)
-        m = B ./ B[end]                                      # monic, exactly enough
+        m = (B ./ B[end])::Vector{C}                         # monic, exactly enough
         # coefficients beyond Float64's range (420-digit ones overflowed to Inf and every
         # root was NaN; SymPy #15355): the iteration in BigFloat; else in Float64
         nzm = [abs(b) for b in m if !iszero(b)]
         wide = any(b -> !(1e-290 < b < 1e290), nzm) || maximum(nzm) / minimum(nzm) > 1e80 || n >= 16
-        z = wide ? _aberth(m, 1e-60) : C.(_aberth(ComplexF64.(m), 1e-15))
+        z = (wide ? _aberth(m, 1e-60) : C.(_aberth(ComplexF64.(m), 1e-15)))::Vector{C}
         # each root polished by Newton's method at 256 bits on the exact coefficients: the
         # roots of (1 + x)^30 - 3/2 expanded were off by 5e-5 (SymPy #15296)
-        dm = [k * m[k + 1] for k in 1:n]
+        # (m, z, dm concrete: inferred abstractly on Julia 1.14, evalpoly's lastindex let a
+        # package adding a lastindex method (JSON) invalidate the code above it)
+        dm = C[k * m[k + 1] for k in 1:n]
         for k in eachindex(z)
             for _ in 1:8                           # (nested: a break ends this root only)
                 d = evalpoly(z[k], dm)
