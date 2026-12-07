@@ -614,7 +614,9 @@ function _backsub_big(G::Vector{Sym}, vars::Vector{Sym}, k::Int, vals::Dict{Sym,
     end
 end
 
-function _backsub_big_rec(G, vars, k, vals)
+# (typed arguments: untyped, vars[(k+1):end] was an abstract lastindex on Julia 1.14, and a
+# package adding a lastindex method (JSON) invalidated the code above it)
+function _backsub_big_rec(G::Vector{Sym}, vars::Vector{Sym}, k::Int, vals::Dict{Sym,Complex{BigFloat}})
     k == 0 && return [vals]
     x = vars[k]
     above = [v for v in vars[(k+1):end]]
@@ -641,10 +643,10 @@ function _backsub_big_rec(G, vars, k, vals)
     end
     isempty(cs) && return nothing                         # x free
     sort!(cs; by = length)
-    m = cs[1] ./ cs[1][end]
+    m = (cs[1] ./ cs[1][end])::Vector{C}           # (concrete for evalpoly: see above)
     n = length(m) - 1
-    z = _aberth(m, 1e-60)
-    dm = [j * m[j + 1] for j in 1:n]
+    z = _aberth(m, 1e-60)::Vector{C}
+    dm = C[j * m[j + 1] for j in 1:n]
     for j in eachindex(z), _ in 1:8
         d = evalpoly(z[j], dm)
         iszero(d) && break
