@@ -12,6 +12,7 @@ using RuntimeGeneratedFunctions
 using Base.ScopedValues: ScopedValue, with
 import GruntzLimit
 import LinearAlgebra
+import OrderedCollections: OrderedDict
 import Primes
 import Primes: factor, isprime, nextprime, prevprime, prime, totient, divisors
 using GruntzLimit: GruntzError
@@ -26,6 +27,7 @@ export lambdify, free_symbols, subs, has
 export expand, factor, simplify
 export cancel, apart
 export solve, limit, series
+export OrderedDict     # (OrderedCollections'): the solutions of a system; exported so they print as OrderedDict(…)
 export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
 export Relation, lhs, rhs, Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
 export Poly, coefficients, degree

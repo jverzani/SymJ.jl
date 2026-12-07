@@ -377,7 +377,7 @@ end
     @test N(subs(f, tt => 1)) ≈ 1.057626488214003
     # floats with parameters: the floats as constants, no unsupported cases (#24193)
     sol = solve([y ~ σ * 2^(1 / 6), ϵ * ((y / r)^12 - 2 * (y / r)^6) ~ s * 4 * ϵ * (-σ^6 / r^6 + σ^12 / r^12)], [y, s])
-    @test sol isa Vector{Dict{Sym,Sym}}
+    @test sol isa Vector{OrderedDict{Sym,Sym}}
     g = only(sol)
     @test N(subs(g[s], r => 2, σ => 1)) ≈ 1
 end

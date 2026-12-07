@@ -112,7 +112,7 @@ them is written in new integer parameters `C1, C2, …` (as the constants of `ds
 each solution given once.
 
 ```julia
-solve([-123x + 77y ~ 3], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))   # [Dict(x => 77C1 + 15, y => 123C1 + 24)]
+solve([-123x + 77y ~ 3], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))   # [OrderedDict(x => 77C1 + 15, y => 123C1 + 24)]
 solve([2x + 4y ~ -3], [x, y]; assume = (x ∈ ℤ, y ∈ ℤ))      # [] (no integer solutions)
 ```
 

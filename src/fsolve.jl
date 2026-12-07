@@ -100,7 +100,7 @@ end
     SymJ.fsolve(eqs, vars, hints = nothing; domain = ℝ)
 
 Solutions of the system of equations `eqs` (a vector, each written with `~`) in the
-unknowns `vars`, numerically, as a vector of `Dict`s as `solve` gives for a system. A
+unknowns `vars`, numerically, as a vector of `OrderedDict`s (keys in the order of `vars`) as `solve` gives for a system. A
 polynomial system (polynomials or rational functions in the unknowns) gives all of its
 solutions: the real ones (in the ranges given), or with `domain = ℂ` the complex ones
 too, through `solve`'s exact elimination. Another system gives one solution, as Maple's
@@ -123,7 +123,9 @@ SymJ.fsolve([sin(x) ~ y, x + y ~ 1], [x, y], [x => 0.5, y => 0.5])
 SymJ.fsolve([x^3 + y^3 ~ 1, x^2 + y ~ 3], [x, y])                      # all its real solutions
 ```
 """
-function fsolve(eqs::AbstractVector{<:Relation}, vars::AbstractVector, hints = nothing; domain = ℝ)
+fsolve(eqs::AbstractVector{<:Relation}, vars::AbstractVector, hints = nothing; domain = ℝ) =
+    _ordered(_fsolve_system(eqs, vars, hints; domain), vars)
+function _fsolve_system(eqs::AbstractVector{<:Relation}, vars::AbstractVector, hints = nothing; domain = ℝ)
     (domain == ℝ || domain == ℂ) || throw(ArgumentError("fsolve: the domain is ℝ or ℂ, not $domain"))
     xs = Sym[Sym(v) for v in vars]
     all(_isnamed, xs) || throw(ArgumentError("fsolve: the unknowns must be symbols"))
