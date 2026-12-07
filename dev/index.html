@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SymJ — SymJ.jl</title>
-  <link rel="stylesheet" href="./assets/materialdocs.css?v=9e580078">
+  <link rel="stylesheet" href="./assets/materialdocs.css?v=51c8e489">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="SymJ — SymJ.jl">
   <meta property="og:title" content="SymJ — SymJ.jl">
@@ -103,6 +103,12 @@
 </div>
 </div>
 <p>(The package loads relatively quickly, though it can take a while to precompile.)</p>
+<div class="md-admonition md-admonition-note">
+<p class="md-admonition-title">With Symbolics and other symbolic packages</p>
+<div class="md-admonition-body">
+<p>SymJ can be loaded together with other packages, but some of its exported names are exported by them too: <code class="md-code-inline">@syms</code>, <code class="md-code-inline">expand</code>, <code class="md-code-inline">simplify</code>, <code class="md-code-inline">limit</code> and <code class="md-code-inline">series</code> by Symbolics.jl (and ModelingToolkit); <code class="md-code-inline">Sym</code>, <code class="md-code-inline">@syms</code>, <code class="md-code-inline">expand</code> and <code class="md-code-inline">simplify</code> by SymbolicUtils.jl; <code class="md-code-inline">subs</code>, <code class="md-code-inline">free_symbols</code>, <code class="md-code-inline">lambdify</code>, <code class="md-code-inline">expand</code> and <code class="md-code-inline">series</code> by SymEngine.jl; <code class="md-code-inline">factor</code> and <code class="md-code-inline">solve</code> by Nemo and AbstractAlgebra; and most of them by SymPy.jl. Julia reports such a name as ambiguous only where it is used unqualified: there, write <code class="md-code-inline">SymJ.simplify(ex)</code>, or choose SymJ&#39;s with <code class="md-code-inline">using SymJ: simplify</code>.</p>
+</div>
+</div>
 <h3 id="Symbolic-variables-and-numbers" class="md-heading">Symbolic variables and numbers<a href="#Symbolic-variables-and-numbers" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
 <p>Variables are made with <code class="md-code-inline">@syms</code>, or with <code class="md-code-inline">Sym</code> from a name. Numbers stay exact: <code class="md-code-inline">Sym</code> makes an exact number, and arithmetic with symbols keeps integers and rationals exact.</p>
 <div class="md-multi-output">
@@ -282,8 +288,8 @@ simplify(ex)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">q = Poly(x^2 * y + 3x - 1, x, y)
-degree(q), degree(q, y), SymJ.nterms(q)</code></pre>
+<pre><code class="language-julia">q = SymJ.Poly(x^2 * y + 3x - 1, x, y)
+SymJ.degree(q), SymJ.degree(q, y), SymJ.nterms(q)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(3, 1, 3)</code></pre>
 </div>
@@ -391,6 +397,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="./siteinfo.js"></script>
   <script src="./../versions.js"></script>
-  <script src="./assets/materialdocs.js?v=9e580078"></script>
+  <script src="./assets/materialdocs.js?v=51c8e489"></script>
 </body>
 </html>

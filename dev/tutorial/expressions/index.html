@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4057b1b2">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=3f12cc17">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -954,12 +954,12 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 </div>
 </div>
 <h3 id="Construction-of-Poly-objects" class="md-heading">Construction of Poly objects<a href="#Construction-of-Poly-objects" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p><code class="md-code-inline">Poly</code> converts an expression into a sparse, multivariate polynomial in given generators. Its coefficients and exponents are available; <code class="md-code-inline">Sym</code> converts it back to an expression.</p>
+<p><code class="md-code-inline">SymJ.Poly</code> converts an expression into a sparse, multivariate polynomial in given generators. (<code class="md-code-inline">Poly</code>, <code class="md-code-inline">degree</code> and <code class="md-code-inline">coefficients</code> are public but not exported, so SymJ can be loaded alongside Polynomials.jl; <code class="md-code-inline">using SymJ.Commands</code> brings them into scope.) Its coefficients and exponents are available; <code class="md-code-inline">Sym</code> converts it back to an expression.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">P = Poly(p, x)
-coefficients(P), SymJ.exponent_vectors(P), degree(P)</code></pre>
+<pre><code class="language-julia">P = SymJ.Poly(p, x)
+SymJ.coefficients(P), SymJ.exponent_vectors(P), SymJ.degree(P)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(SymJ.SymNumber[1, -7, 6], [[3], [1], [0]], 3)</code></pre>
 </div>
@@ -967,8 +967,8 @@ coefficients(P), SymJ.exponent_vectors(P), degree(P)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">Q = Poly(a * x^2 + b * x + c, x)
-coefficients(Q)</code></pre>
+<pre><code class="language-julia">Q = SymJ.Poly(a * x^2 + b * x + c, x)
+SymJ.coefficients(Q)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left[ a, \; b, \; c \right]\]
@@ -1238,6 +1238,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=4057b1b2"></script>
+  <script src="../../assets/materialdocs.js?v=3f12cc17"></script>
 </body>
 </html>
