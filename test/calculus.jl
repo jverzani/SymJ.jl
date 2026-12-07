@@ -211,6 +211,19 @@ end
     @test P(Sym(1) ≪ 0 => 3, x ≪ 2 => x, true => 0) == P(x ≪ 2 => x, true => 0)
     @test isnan(N(P(x ≪ 0 => 1)(x => 1)))
     @test P(1 - x ≪ 0 => 1, true => 0) == P(x ≫ 1 => 1, true => 0)        # solved for x
+    # ifelse with a symbolic condition: a piecewise function
+    @test ifelse(x ≫ 0, x, -x) == P(x ≫ 0 => x, true => -x)
+    @test ifelse(x ≫ 0, x, -x)(x => -3) == 3
+    @test ifelse(Sym(2) ≫ 1, 10, 20) == 10
+    @test ifelse(Sym(2) ≫ 1, 10, 20) isa Sym
+    @test ifelse(Eq(x, 1), 1, 0)(x => 1) == 1
+    @test ifelse((x ≫ 0) & (x ≪ 1), 1, 0) == P((x ≫ 0, x ≪ 1) => 1, true => 0)
+    @test ifelse((x ≪ 0) | (x ≫ 1), 1, 0)(x => 2) == 1
+    @test ifelse(x ≫ a, 1, 0)(x => 2) == P(a ≪ 2 => 1, true => 0)
+    @test diff(ifelse(x ≫ 0, x^2, 0), x) == P(x ≫ 0 => 2x, true => 0)
+    @test lambdify(ifelse(x ≫ 0, x, -x), x)(-2.0) == 2.0
+    @test_throws ArgumentError ifelse(x, 1, 2)
+    @test ifelse(true, x, 1) === x                    # a Bool condition: Base's
     g = P((0 ≦ x, x ≪ 1) => x, true => 0)
     @test g(x => 1 // 2) == 1 // 2 && g(x => 2) == 0 && g(x => -1) == 0
     # lambdify: only the piece taken is evaluated

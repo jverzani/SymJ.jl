@@ -126,6 +126,26 @@ function piecewise(pairs::Pair...)
     apply_function(:piecewise, args)
 end
 
+"""
+    ifelse(c, a, b)
+
+With a symbolic condition `c`, the piecewise function `SymJ.piecewise(c => a, true => b)`:
+`a` where `c` holds, else `b`. A substitution that decides `c` picks the piece, and a
+`c` decided already gives `a` or `b` (as a `Sym`) at once. A condition is a relation
+(`x ≫ 0`, `Eq(x, 1)`) or their combinations with `&` and `|`; a `Sym` that is not a
+condition is an `ArgumentError`.
+
+`x > 0` compares numbers and returns a `Bool` (an error when `x` is a free symbol), so
+the condition is written with `≪`, `≦`, `≫`, `≧`, `Eq` or `Ne`.
+
+```julia
+f = ifelse(x ≫ 0, x, -x)        # piecewise(x ≫ 0 => x, true => -x)
+f(x => -3), diff(f, x)          # 3, piecewise(x ≫ 0 => 1, true => -1)
+ifelse(Sym(2) ≫ 1, 10, 20)      # 10
+```
+"""
+Base.ifelse(c::Union{Relation,FactAnd,FactOr,Sym}, a, b) = piecewise(c => a, true => b)
+
 _pieces(e::Sym) = [(e.args[i], e.args[i+1]) for i in 1:2:length(e.args)]
 _pwnode(ps) = _mkfn_node(:piecewise, Sym[x for p in ps for x in p])
 
