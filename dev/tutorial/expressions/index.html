@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=427d13f9">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=62b6e6f9">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -352,7 +352,7 @@ SymJ.unwrap_const(ex)</code></pre>
 <td style="text-align:left"><code class="md-code-inline">Int</code>, <code class="md-code-inline">Rational</code>, <code class="md-code-inline">π</code>, …; a float where Julia&#39;s arithmetic gives one (<code class="md-code-inline">sqrt(2)</code>)</td>
 </tr>
 <tr>
-<td style="text-align:left"><code class="md-code-inline">N(ex)</code></td>
+<td style="text-align:left"><code class="md-code-inline">SymJ.N(ex)</code></td>
 <td style="text-align:left">a <code class="md-code-inline">Float64</code> (<code class="md-code-inline">ComplexF64</code> when not real)</td>
 <td style="text-align:left">checked in higher precision</td>
 </tr>
@@ -374,7 +374,7 @@ SymJ.unwrap_const(ex)</code></pre>
 </tbody>
 </table>
 </div>
-<p><code class="md-code-inline">N</code> is a function which returns a <code class="md-code-inline">Float64</code> value for a numeric expression; <code class="md-code-inline">float</code> returns an <code class="md-code-inline">AbstractFloat</code> value, possibly a <code class="md-code-inline">BigFloat</code>. All but <code class="md-code-inline">T(ex)</code> return an expression with a free variable unchanged, so <code class="md-code-inline">SymJ.unwrap_const</code> and <code class="md-code-inline">float</code> can be mapped over a mix of constants and expressions:</p>
+<p><code class="md-code-inline">SymJ.N</code> (not exported) is a function which returns a <code class="md-code-inline">Float64</code> value for a numeric expression; <code class="md-code-inline">float</code> returns an <code class="md-code-inline">AbstractFloat</code> value, possibly a <code class="md-code-inline">BigFloat</code>. All but <code class="md-code-inline">T(ex)</code> return an expression with a free variable unchanged, so <code class="md-code-inline">SymJ.unwrap_const</code> and <code class="md-code-inline">float</code> can be mapped over a mix of constants and expressions:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -385,7 +385,7 @@ SymJ.unwrap_const(ex)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)</code></pre>
+<pre><code class="language-julia">SymJ.N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(Inf, 1.000000000000000000000000000000000000000000000000000000000000000000000000000003e400, 1.4142135623730950488016887242092)</code></pre>
 </div>
@@ -394,7 +394,7 @@ SymJ.unwrap_const(ex)</code></pre>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">ex = sqrt(Sym(10)^20 + 1) - Sym(10)^10
-sqrt(1e20 + 1) - 1e10, N(ex), SymJ.evalf(ex, BigFloat, 64)</code></pre>
+sqrt(1e20 + 1) - 1e10, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 64)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(0.0, 5.0e-11, 5.00000000000000000009e-11)</code></pre>
 </div>
@@ -959,7 +959,7 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">P = Poly(p, x)
-coefficients(P), exponent_vectors(P), degree(P)</code></pre>
+coefficients(P), SymJ.exponent_vectors(P), degree(P)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(SymJ.SymNumber[1, -7, 6], [[3], [1], [0]], 3)</code></pre>
 </div>
@@ -1050,7 +1050,7 @@ cancel(r)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">resultant(x^2 + y^2 - 1, x - y, x)</code></pre>
+<pre><code class="language-julia">SymJ.resultant(x^2 + y^2 - 1, x - y, x)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[2 \cdot y^{2} - 1\]
@@ -1061,7 +1061,7 @@ cancel(r)</code></pre>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">@syms a b c
-discriminant(a*x^2 + b*x + c, x), discriminant(x^3 + a*x + b, x)</code></pre>
+SymJ.discriminant(a*x^2 + b*x + c, x), SymJ.discriminant(x^3 + a*x + b, x)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left( -4 \cdot a \cdot c + b^{2}, \; -4 \cdot a^{3} - 27 \cdot b^{2} \right)\]
@@ -1072,7 +1072,7 @@ discriminant(a*x^2 + b*x + c, x), discriminant(x^3 + a*x + b, x)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">groebner([x^2 + y^2 - 1, x*y - 1//4], x, y)</code></pre>
+<pre><code class="language-julia">SymJ.groebner([x^2 + y^2 - 1, x*y - 1//4], x, y)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left[ 4 \cdot y^{3} + x - 4 \cdot y, \; y^{4} - y^{2} + \frac{1}{16} \right]\]
@@ -1082,18 +1082,18 @@ discriminant(a*x^2 + b*x + c, x), discriminant(x^3 + a*x + b, x)</code></pre>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">groebner([x^2 + y^2 - 1, x^2 + y^2 - 4], x, y)</code></pre>
+<pre><code class="language-julia">SymJ.groebner([x^2 + y^2 - 1, x^2 + y^2 - 4], x, y)</code></pre>
 </div>
 <div class="md-math md-math-display">
 \[\left[ 1 \right]\]
 </div>
 </div>
-<p><code class="md-code-inline">reduced</code> divides by the basis. The remainder is zero exactly when a polynomial is in the ideal:</p>
+<p><code class="md-code-inline">SymJ.reduced</code> divides by the basis. The remainder is zero exactly when a polynomial is in the ideal:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">G = groebner([x^2 + y^2 - 1, x - y], x, y)
-reduced(x^2 - y^2, G, x, y), reduced(x^3, G, x, y)</code></pre>
+<pre><code class="language-julia">G = SymJ.groebner([x^2 + y^2 - 1, x - y], x, y)
+SymJ.reduced(x^2 - y^2, G, x, y), SymJ.reduced(x^3, G, x, y)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">((Sym[x + y, 0], 0), (Sym[x*y + x^2 + y^2, y], y/2))</code></pre>
 </div>
@@ -1238,6 +1238,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=427d13f9"></script>
+  <script src="../../assets/materialdocs.js?v=62b6e6f9"></script>
 </body>
 </html>

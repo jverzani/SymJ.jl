@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SymJ — SymJ.jl</title>
-  <link rel="stylesheet" href="./assets/materialdocs.css?v=9c40ed4d">
+  <link rel="stylesheet" href="./assets/materialdocs.css?v=d0f1d343">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="SymJ — SymJ.jl">
   <meta property="og:title" content="SymJ — SymJ.jl">
@@ -92,7 +92,7 @@
 </li>
 <li><p>The <a href="./design/index/#Design-notes">Design notes</a> record each decision in detail, with measurements.</p>
 </li>
-<li><p>The <a href="./reference/index/#Reference">Reference</a> lists the functions. Most functions are not exported and need qualifying (<code class="md-code-inline">SymJ.name</code>); <code class="md-code-inline">using SymJ.AllCommands</code> brings them all into scope instead (see <a href="./reference/expressions/#SymJ.AllCommands"><code class="md-code-inline">SymJ.AllCommands</code></a>).</p>
+<li><p>The <a href="./reference/index/#Reference">Reference</a> lists the functions. Most functions are not exported and need qualifying (<code class="md-code-inline">SymJ.name</code>); <code class="md-code-inline">using SymJ.Commands</code> brings the common ones into scope, and <code class="md-code-inline">using SymJ.All</code> all of them (see <a href="./reference/expressions/#SymJ.Commands"><code class="md-code-inline">SymJ.Commands</code></a> and <a href="./reference/expressions/#SymJ.All"><code class="md-code-inline">SymJ.All</code></a>).</p>
 </li>
 </ul>
 <h2 id="General-usage" class="md-heading">General usage<a href="#General-usage" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
@@ -201,12 +201,12 @@ ex(0.5), f(0.5)      # the ex call is much costlier</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(-0.45520193600547476, -0.45520193600547476)</code></pre>
 </div>
-<p>For symbolic constants, a call without a value will return a Julia number (as will <code class="md-code-inline">SymJ.unwrap_const</code>) with a matching type; the <code class="md-code-inline">N</code> function gives a <code class="md-code-inline">Float64</code>:</p>
+<p>For symbolic constants, a call without a value will return a Julia number (as will <code class="md-code-inline">SymJ.unwrap_const</code>) with a matching type; the unexported <code class="md-code-inline">SymJ.N</code> function gives a <code class="md-code-inline">Float64</code>:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">ex = one(x)/2
-ex(), N(ex)</code></pre>
+ex(), SymJ.N(ex)</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(1//2, 0.5)</code></pre>
 </div>
@@ -214,11 +214,11 @@ ex(), N(ex)</code></pre>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">ex = Sym(10)^309
-N(ex), ex() |&gt; log10</code></pre>
+SymJ.N(ex), ex() |&gt; log10</code></pre>
 </div>
 <pre class="md-output md-output-text"><code class="nohighlight ansi">(Inf, 309.0)</code></pre>
 </div>
-<p>The unexported <code class="md-code-inline">nsimplify</code> function is a partial inverse to <code class="md-code-inline">N</code>; it will identify some numeric values as symbolic constants.</p>
+<p>The unexported <code class="md-code-inline">nsimplify</code> function is a partial inverse to <code class="md-code-inline">SymJ.N</code>; it will identify some numeric values as symbolic constants.</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -391,6 +391,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="./siteinfo.js"></script>
   <script src="./../versions.js"></script>
-  <script src="./assets/materialdocs.js?v=9c40ed4d"></script>
+  <script src="./assets/materialdocs.js?v=d0f1d343"></script>
 </body>
 </html>

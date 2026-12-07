@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expressions and evaluation — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=dd284f2f">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=948d9a59">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Expressions and evaluation — SymJ.jl">
   <meta property="og:title" content="Expressions and evaluation — SymJ.jl">
@@ -80,7 +80,7 @@
 <div class="md-docstring" id="SymJ.SymJ">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymJ</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/SymJ.jl#L1-L7" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/SymJ.jl#L1-L7" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -93,7 +93,7 @@
 <div class="md-docstring" id="SymJ.@syms">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.@syms</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1569-L1579" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1569-L1579" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -107,7 +107,7 @@
 <div class="md-docstring" id="SymJ.Sym">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Sym</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L34-L57" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L34-L57" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -186,7 +186,7 @@
 <div class="md-docstring" id="SymJ.SymFunction">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymFunction</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/functions.jl#L9-L22" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/functions.jl#L9-L22" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -205,7 +205,7 @@ f(x, 2)                 # f(x, 2)</code></pre>
 <div class="md-docstring" id="SymJ.subs">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.subs</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L158-L183" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L158-L183" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -244,12 +244,12 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.N">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.N</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1023-L1032" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1023-L1032" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">N(ex)</code></pre>
+<pre><code class="language-julia">SymJ.N(ex)</code></pre>
 </div>
 <p>Evaluate <code class="md-code-inline">ex</code> numerically as a <code class="md-code-inline">Float64</code> (or <code class="md-code-inline">ComplexF64</code> when the value is not real). The value is checked in higher precision: where Float64 arithmetic loses it (terms that cancel, <code class="md-code-inline">log</code> of a number within <code class="md-code-inline">1e-16</code> of 1), the precision is raised (to 2048 bits) until two evaluations agree, and the result is that value rounded to <code class="md-code-inline">Float64</code>. For other types and precisions, see <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a> and <code class="md-code-inline">float</code>; the table there lists the conversions of a symbolic number to a Julia number.</p>
 </div>
@@ -257,7 +257,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.AbstractSymbolic">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.AbstractSymbolic</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L11-L31" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L11-L31" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -280,7 +280,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="Base.:(==)-Tuple{Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.:(==)</code> — <span class="md-docstring-sig">Tuple{Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L268-L300" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L268-L300" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -310,7 +310,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ._cmp-Tuple{Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ._cmp</code> — <span class="md-docstring-sig">Tuple{Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L208-L214" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L208-L214" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -323,7 +323,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.kind-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.kind</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L316-L321" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L316-L321" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -336,7 +336,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.oo">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.oo</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L139-L147" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L139-L147" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -349,7 +349,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.zoo">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.zoo</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/types.jl#L150-L161" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/types.jl#L150-L161" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -363,7 +363,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.DivisionByZero">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.DivisionByZero</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/numbers.jl#L11-L16" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/numbers.jl#L11-L16" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -376,7 +376,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.SymNumber">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.SymNumber</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/numbers.jl#L26-L32" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/numbers.jl#L26-L32" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -389,7 +389,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.apply_function-Tuple{Symbol, Vector{Sym}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.apply_function</code> — <span class="md-docstring-sig">Tuple{Symbol, Vector{Sym}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/functions.jl#L71-L75" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/functions.jl#L71-L75" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -402,7 +402,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.register_function!-Tuple{Symbol}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.register_function!</code> — <span class="md-docstring-sig">Tuple{Symbol}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/functions.jl#L58-L65" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/functions.jl#L58-L65" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -415,7 +415,7 @@ subs(f(g(x)), f =&gt; sin)                   # sin(g(x)): an unknown function by
 <div class="md-docstring" id="SymJ.fresnels-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.fresnels</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/fresnel.jl#L7-L15" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/fresnel.jl#L7-L15" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -429,7 +429,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="Base.sqrt-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.sqrt</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/arithmetic.jl#L783-L787" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/arithmetic.jl#L783-L787" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -442,7 +442,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="SymJ.add-Tuple{Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.add</code> — <span class="md-docstring-sig">Tuple{Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/arithmetic.jl#L198-L202" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/arithmetic.jl#L198-L202" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -455,7 +455,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="SymJ.Relation">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.Relation</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/relations.jl#L18-L28" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/relations.jl#L18-L28" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -469,7 +469,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="CommonEq.Eq">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>CommonEq.Eq</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/relations.jl#L64-L70" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/relations.jl#L64-L70" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -482,7 +482,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="SymJ.lhs-Tuple{Relation}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.lhs</code> — <span class="md-docstring-sig">Tuple{Relation}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/relations.jl#L36-L40" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/relations.jl#L36-L40" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -495,7 +495,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="SymJ.rhs-Tuple{Relation}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.rhs</code> — <span class="md-docstring-sig">Tuple{Relation}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/relations.jl#L43-L47" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/relations.jl#L43-L47" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -508,7 +508,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="SymJ.HugeArgumentError">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.HugeArgumentError</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L858-L863" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L858-L863" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -521,20 +521,20 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="Base.float-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.float</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L671-L684" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L671-L684" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">float(ex::Sym)</code></pre>
 </div>
-<p>The value of a constant expression as a float, following Julia&#39;s <code class="md-code-inline">float</code>, whose type follows its argument&#39;s: a <code class="md-code-inline">BigFloat</code> (at the current precision, as <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a><code class="md-code-inline">(ex, BigFloat)</code>) when the expression holds a big integer or rational (<code class="md-code-inline">float(Sym(10)^400)</code>, <code class="md-code-inline">float(1/Sym(3)^50)</code>) or its value is past <code class="md-code-inline">Float64</code>&#39;s range (<code class="md-code-inline">float(exp(Sym(1000)))</code>), else a <code class="md-code-inline">Float64</code> as <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">N</code></a> (<code class="md-code-inline">float(Sym(pi))</code>). Not real, a complex of either. An expression with a free symbol is returned unchanged, so generic code calling <code class="md-code-inline">float</code> works on it. For an array, <code class="md-code-inline">float(A)</code> is <code class="md-code-inline">float.(A)</code>, as Julia&#39;s docstring has it (the element type follows the values: <code class="md-code-inline">float(Sym[1, 2])</code> is a <code class="md-code-inline">Vector{Float64}</code>). <code class="md-code-inline">float(Sym)</code> is <code class="md-code-inline">Sym</code>. See the table of conversions under <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a>.</p>
+<p>The value of a constant expression as a float, following Julia&#39;s <code class="md-code-inline">float</code>, whose type follows its argument&#39;s: a <code class="md-code-inline">BigFloat</code> (at the current precision, as <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a><code class="md-code-inline">(ex, BigFloat)</code>) when the expression holds a big integer or rational (<code class="md-code-inline">float(Sym(10)^400)</code>, <code class="md-code-inline">float(1/Sym(3)^50)</code>) or its value is past <code class="md-code-inline">Float64</code>&#39;s range (<code class="md-code-inline">float(exp(Sym(1000)))</code>), else a <code class="md-code-inline">Float64</code> as <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">SymJ.N</code></a> (<code class="md-code-inline">float(Sym(pi))</code>). Not real, a complex of either. An expression with a free symbol is returned unchanged, so generic code calling <code class="md-code-inline">float</code> works on it. For an array, <code class="md-code-inline">float(A)</code> is <code class="md-code-inline">float.(A)</code>, as Julia&#39;s docstring has it (the element type follows the values: <code class="md-code-inline">float(Sym[1, 2])</code> is a <code class="md-code-inline">Vector{Float64}</code>). <code class="md-code-inline">float(Sym)</code> is <code class="md-code-inline">Sym</code>. See the table of conversions under <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a>.</p>
 </div>
 </div>
 <div class="md-docstring" id="Base.occursin-Tuple{Union{Number, Sym}, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.occursin</code> — <span class="md-docstring-sig">Tuple{Union{Number, Sym}, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L135-L143" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L135-L143" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -547,7 +547,7 @@ SymJ.fresnelc(z)</code></pre>
 <div class="md-docstring" id="Base.rationalize-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>Base.rationalize</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1538-L1546" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1538-L1546" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -561,7 +561,7 @@ rationalize(T, ex::Sym; tol = nothing)</code></pre>
 <div class="md-docstring" id="SymJ.coeff">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.coeff</code> — <span class="md-docstring-sig">Union{Tuple{Any, Sym}, Tuple{Any, Sym, Any}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1401-L1416" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1401-L1416" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -582,14 +582,14 @@ SymJ.coeff(a*x + sin(x) + b, x, 0)          # b</code></pre>
 <div class="md-docstring" id="SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.evalf</code> — <span class="md-docstring-sig">Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1062-L1090" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1062-L1090" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">SymJ.evalf(ex, T = Float64, prec = nothing)</code></pre>
 </div>
-<p>The value of a constant expression as a <code class="md-code-inline">T</code> (a <code class="md-code-inline">Complex{T}</code> when it is not real), <code class="md-code-inline">T</code> a float type. For <code class="md-code-inline">BigFloat</code>, <code class="md-code-inline">prec</code> bits (by default the current <code class="md-code-inline">precision(BigFloat)</code>): the value is computed with more until two evaluations agree to <code class="md-code-inline">prec</code> bits, so digits lost to cancellation are recovered, then rounded to <code class="md-code-inline">prec</code> bits. For <code class="md-code-inline">Float64</code> this is <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">N</code></a>; other types (<code class="md-code-inline">Float32</code>) are <code class="md-code-inline">N</code> converted. An expression with a free symbol is returned unchanged. Not exported.</p>
+<p>The value of a constant expression as a <code class="md-code-inline">T</code> (a <code class="md-code-inline">Complex{T}</code> when it is not real), <code class="md-code-inline">T</code> a float type. For <code class="md-code-inline">BigFloat</code>, <code class="md-code-inline">prec</code> bits (by default the current <code class="md-code-inline">precision(BigFloat)</code>): the value is computed with more until two evaluations agree to <code class="md-code-inline">prec</code> bits, so digits lost to cancellation are recovered, then rounded to <code class="md-code-inline">prec</code> bits. For <code class="md-code-inline">Float64</code> this is <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">SymJ.N</code></a>; other types (<code class="md-code-inline">Float32</code>) are <code class="md-code-inline">N</code> converted. An expression with a free symbol is returned unchanged. Not exported.</p>
 <p>The conversions of a symbolic number to a Julia number:</p>
 <div class="md-table-wrap">
 <table class="md-table">
@@ -642,7 +642,7 @@ SymJ.evalf(sqrt(Sym(-2)), Float32)     # 0.0f0 + 1.4142135f0im</code></pre>
 <div class="md-docstring" id="SymJ.evaluate-Tuple{Sym, Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.evaluate</code> — <span class="md-docstring-sig">Tuple{Sym, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L738-L754" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L738-L754" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -665,7 +665,7 @@ SymJ.evalf(sqrt(Sym(-2)), Float32)     # 0.0f0 + 1.4142135f0im</code></pre>
 <div class="md-docstring" id="SymJ.expand-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.expand</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L897-L904" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L897-L904" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -678,7 +678,7 @@ SymJ.evalf(sqrt(Sym(-2)), Float32)     # 0.0f0 + 1.4142135f0im</code></pre>
 <div class="md-docstring" id="SymJ.free_symbols-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.free_symbols</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L3-L8" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L3-L8" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -691,7 +691,7 @@ SymJ.evalf(sqrt(Sym(-2)), Float32)     # 0.0f0 + 1.4142135f0im</code></pre>
 <div class="md-docstring" id="SymJ.gather-Tuple{Any, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.gather</code> — <span class="md-docstring-sig">Tuple{Any, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1448-L1462" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1448-L1462" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -711,7 +711,7 @@ SymJ.gather(x*y + a*x*y + x + b*y, [x, y])       # (a + 1)*x*y + x + b*y</code><
 <div class="md-docstring" id="SymJ.has-Tuple{Sym, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.has</code> — <span class="md-docstring-sig">Tuple{Sym, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L124-L131" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L124-L131" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -724,7 +724,7 @@ SymJ.gather(x*y + a*x*y + x + b*y, [x, y])       # (a + 1)*x*y + x + b*y</code><
 <div class="md-docstring" id="SymJ.horner-Tuple{Any, Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.horner</code> — <span class="md-docstring-sig">Tuple{Any, Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L1497-L1514" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L1497-L1514" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -745,7 +745,7 @@ SymJ.horner(x^2*y + x*y^2 + x + 1)            # x*(x*y + y^2 + 1) + 1</code></pr
 <div class="md-docstring" id="SymJ.isconstant-Tuple{Sym}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.isconstant</code> — <span class="md-docstring-sig">Tuple{Sym}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L62-L77" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L62-L77" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -764,14 +764,14 @@ SymJ.isconstant(sqrt(Sym(2)) + 1), SymJ.isconstant(x + 1)   # (true, false)</cod
 <div class="md-docstring" id="SymJ.unwrap_const-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.unwrap_const</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/manipulation.jl#L654-L667" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/manipulation.jl#L654-L667" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">SymJ.unwrap_const(x)</code></pre>
 </div>
-<p>The value of a constant expression as a Julia number, and anything else as it is: <code class="md-code-inline">ex()</code> as a function, for <code class="md-code-inline">map</code> and other generic code (as <code class="md-code-inline">unwrap_const</code> in SymbolicUtils, SymEngine and Giac). Exact values stay exact: <code class="md-code-inline">SymJ.unwrap_const(Sym(1)/2) === 1//2</code>, <code class="md-code-inline">SymJ.unwrap_const(PI) === π</code>, <code class="md-code-inline">SymJ.unwrap_const(sqrt(Sym(2))) === sqrt(2)</code>; an expression with a free symbol and a non-<code class="md-code-inline">Sym</code> argument are returned unchanged. Not exported. For float values, see <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">N</code></a>, <code class="md-code-inline">float</code> and <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a>.</p>
+<p>The value of a constant expression as a Julia number, and anything else as it is: <code class="md-code-inline">ex()</code> as a function, for <code class="md-code-inline">map</code> and other generic code (as <code class="md-code-inline">unwrap_const</code> in SymbolicUtils, SymEngine and Giac). Exact values stay exact: <code class="md-code-inline">SymJ.unwrap_const(Sym(1)/2) === 1//2</code>, <code class="md-code-inline">SymJ.unwrap_const(PI) === π</code>, <code class="md-code-inline">SymJ.unwrap_const(sqrt(Sym(2))) === sqrt(2)</code>; an expression with a free symbol and a non-<code class="md-code-inline">Sym</code> argument are returned unchanged. Not exported. For float values, see <a href="../../reference/expressions/#SymJ.N"><code class="md-code-inline">SymJ.N</code></a>, <code class="md-code-inline">float</code> and <a href="../../reference/expressions/#SymJ.evalf-Union{Tuple{Sym}, Tuple{T}, Tuple{Sym, Type{T}}, Tuple{Sym, Type{T}, Union{Nothing, Integer}}} where T&lt;:AbstractFloat"><code class="md-code-inline">SymJ.evalf</code></a>.</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">map(SymJ.unwrap_const, [Sym(2), x + 1, Sym(3)/4])   # Any[2, x + 1, 3//4]</code></pre>
@@ -781,7 +781,7 @@ SymJ.isconstant(sqrt(Sym(2)) + 1), SymJ.isconstant(x + 1)   # (true, false)</cod
 <div class="md-docstring" id="SymJ.nsimplify-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.nsimplify</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/identify.jl#L10-L36" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/identify.jl#L10-L36" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -810,7 +810,7 @@ SymJ.nsimplify(3.0 + 2.718281828459045im; constants = [ℯ])   # 3 + ℯ*im</cod
 <div class="md-docstring" id="SymJ.lambdify-Tuple{Any, Vararg{Sym}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.lambdify</code> — <span class="md-docstring-sig">Tuple{Any, Vararg{Sym}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/lambdify.jl#L14-L34" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/lambdify.jl#L14-L34" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -829,7 +829,7 @@ lambdify(ex)</code></pre>
 <div class="md-docstring" id="SymJ.lambdify_expr-Tuple{Any, Union{Tuple, AbstractVector}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.lambdify_expr</code> — <span class="md-docstring-sig">Tuple{Any, Union{Tuple, AbstractVector}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/lambdify.jl#L80-L84" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/lambdify.jl#L80-L84" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -842,7 +842,7 @@ lambdify(ex)</code></pre>
 <div class="md-docstring" id="SymJ.appellf1-NTuple{6, Number}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.appellf1</code> — <span class="md-docstring-sig">NTuple{6, Number}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/appellf1.jl#L28-L45" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/appellf1.jl#L28-L45" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -859,23 +859,40 @@ diff(SymJ.appellf1(1, 2, 3, 4, x, y), x)           # (3/2)*appellf1(2, 3, 3, 5, 
 </div>
 </div>
 </div>
-<div class="md-docstring" id="SymJ.AllCommands">
+<div class="md-docstring" id="SymJ.Commands">
 <div class="md-docstring-header">
-<h4 class="md-docstring-binding"><code>SymJ.AllCommands</code></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/5b8b610f0c682a00c0f5b94e458732a5a7205a8b/src/commands.jl#L33-L50" title="View source">source</a>
+<h4 class="md-docstring-binding"><code>SymJ.Commands</code></h4>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/commands.jl#L57-L75" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">SymJ.AllCommands</code></pre>
+<pre><code class="language-julia">SymJ.Commands</code></pre>
 </div>
-<p>A module that exports SymJ&#39;s unexported functions, for those who would rather not qualify them: after <code class="md-code-inline">using SymJ.AllCommands</code>, <code class="md-code-inline">dsolve</code>, <code class="md-code-inline">summation</code>, <code class="md-code-inline">rref</code>, <code class="md-code-inline">simplify_trig</code> and the rest are in scope, as are the constants <code class="md-code-inline">PI</code>, <code class="md-code-inline">E</code>, <code class="md-code-inline">IM</code>, <code class="md-code-inline">oo</code> (∞) and <code class="md-code-inline">zoo</code> (complex ∞). Plain <code class="md-code-inline">using SymJ</code> keeps the smaller set of names; the others are <code class="md-code-inline">public</code> and can always be written <code class="md-code-inline">SymJ.dsolve</code> and so on.</p>
+<p>A module that exports the commonly used of SymJ&#39;s unexported functions: after <code class="md-code-inline">using SymJ.Commands</code>, <code class="md-code-inline">dsolve</code>, <code class="md-code-inline">summation</code>, <code class="md-code-inline">N</code>, <code class="md-code-inline">rref</code>, <code class="md-code-inline">simplify_trig</code>, <code class="md-code-inline">groebner</code> and the like are in scope, as are the constants <code class="md-code-inline">PI</code>, <code class="md-code-inline">E</code>, <code class="md-code-inline">IM</code> and <code class="md-code-inline">oo</code> (∞). Types, time limits, rules and the rarer forms are left out; <a href="../../reference/expressions/#SymJ.All"><code class="md-code-inline">SymJ.All</code></a> has every public name. Plain <code class="md-code-inline">using SymJ</code> keeps the smaller set of names; the others are <code class="md-code-inline">public</code> and can always be written <code class="md-code-inline">SymJ.dsolve</code> and so on.</p>
 <p>A name exported by another package loaded the same way (<code class="md-code-inline">gradient</code> in ForwardDiff, say) is an error only where it is used unqualified; qualify it there.</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">using SymJ, SymJ.AllCommands
+<pre><code class="language-julia">using SymJ, SymJ.Commands
 @syms x y()
 dsolve(y&#39;(x) ~ y(x), y(x))</code></pre>
+</div>
+</div>
+</div>
+<div class="md-docstring" id="SymJ.All">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.All</code></h4>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/82ba429379ea208cf9d96028c6bb5205df59a88a/src/commands.jl#L81-L91" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.All</code></pre>
+</div>
+<p>A module that exports all of SymJ&#39;s public but unexported names: those of <a href="../../reference/expressions/#SymJ.Commands"><code class="md-code-inline">SymJ.Commands</code></a> and the rest, such as <code class="md-code-inline">Integral</code>, <code class="md-code-inline">Cases</code>, <code class="md-code-inline">gens</code>, <code class="md-code-inline">with_time_limit</code>, <code class="md-code-inline">@rule</code> and <code class="md-code-inline">zoo</code> (complex ∞).</p>
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">using SymJ, SymJ.All</code></pre>
 </div>
 </div>
 </div>
@@ -904,6 +921,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=dd284f2f"></script>
+  <script src="../../assets/materialdocs.js?v=948d9a59"></script>
 </body>
 </html>
