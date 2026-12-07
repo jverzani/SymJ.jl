@@ -180,6 +180,15 @@ end
     @test free_symbols(x * sin(y) + z) == [x, y, z]
     @test has(sin(x) + y, x)
     @test !has(sin(x) + y, z)
+    # occursin: has with the needle first
+    @test occursin(x, sin(x) + y)
+    @test !occursin(z, sin(x) + y)
+    @test occursin(sqrt(y), x * sqrt(y))
+    @test occursin(3, 3x)
+    @test occursin(-1, x - 1)
+    @test occursin(im, x + im)
+    @test !occursin(x + 1, x^2 + x + 1)               # whole nodes only
+    @test occursin(x, x)
     @test N((x^2)(x => 2.5)) == 6.25
     # x => x is no substitution, also for a variable bound in a derivative or integral
     # (it made Derivative(f(x), x) the derivative at the point x; found by SymJOSR)
