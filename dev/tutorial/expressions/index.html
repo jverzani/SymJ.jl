@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=3d8bfd62">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=e7344259">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -1126,6 +1126,20 @@ x^{2} &amp; \text{if } 0 \leq x &lt; 1\\
 \[\left( 0, \; 1 \right)\]
 </div>
 </div>
+<p><code class="md-code-inline">ifelse</code> with a symbolic condition is a piecewise function of two pieces, resolved when a substitution decides the condition (write the condition with <code class="md-code-inline">≫</code> and its kin: <code class="md-code-inline">x &gt; 0</code> compares numbers and returns a <code class="md-code-inline">Bool</code>):</p>
+<div class="md-multi-output">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">f = ifelse(x ≫ 0, x, -x)
+f, f(x =&gt; -3)</code></pre>
+</div>
+<div class="md-math md-math-display">
+\[\left( \begin{cases}
+x &amp; \text{if } x &gt; 0\\
+ - x &amp; \text{otherwise}
+\end{cases}, \; 3 \right)\]
+</div>
+</div>
 <p>The unit step <code class="md-code-inline">SymJ.heaviside</code> (½ at 0) and the delta <code class="md-code-inline">SymJ.dirac</code> are its derivative pair; <code class="md-code-inline">SymJ.piecewise(ex)</code> writes <code class="md-code-inline">heaviside</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">abs</code>, <code class="md-code-inline">max</code> and <code class="md-code-inline">min</code> as pieces:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -1224,6 +1238,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=3d8bfd62"></script>
+  <script src="../../assets/materialdocs.js?v=e7344259"></script>
 </body>
 </html>
