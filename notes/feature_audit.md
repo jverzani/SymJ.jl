@@ -151,7 +151,7 @@ series, assumptions, a basic `simplify`, summation, differential equations)
 
 | Capability | SymPy | Giac | SymJ |
 |:--|:--|:--|:--|
-| Integer factorization, primality, next prime, prime counting | `factorint`, `isprime`, `nextprime`, `primepi` | `ifactor`, `isprime`, `nextprime` | ❌ (Primes.jl does this in Julia) (prime counting: SymPy #29125; `factorint`: #27509, #27424; `perfect_power`, squarefree tests: #27238, #27271); round 5 (SymPy #23909–#25408): `factorint`/`ecm` (#25239), `perfect_power` (#25138), `primeomega` (#24165) |
+| Integer factorization, primality, next prime, prime counting | `factorint`, `isprime`, `nextprime`, `primepi` | `ifactor`, `isprime`, `nextprime` | ✅ through Primes.jl (a dependency; `factor` is its function): `SymJ.factorint`, and `isprime`, `nextprime`, `prevprime`, `prime`, `totient`, `divisors` for `Sym` integers; prime counting and the rest still ❌ (prime counting: SymPy #29125; `factorint`: #27509, #27424; `perfect_power`, squarefree tests: #27238, #27271); round 5 (SymPy #23909–#25408): `factorint`/`ecm` (#25239), `perfect_power` (#25138), `primeomega` (#24165) |
 | Totient, modular inverse, CRT, continued fractions | `totient`, `mod_inverse`, `continued_fraction` | `euler`, `iegcd`, `ichinrem`, `dfc` | ❌ (discrete logarithm `discrete_log`: SymPy #27612, #26490); round 5 (SymPy #23909–#25408): continued fractions and convergents of quadratic irrationals (#25060) |
 
 ## Sets, logic, output
