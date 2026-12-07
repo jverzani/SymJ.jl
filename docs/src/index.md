@@ -160,8 +160,8 @@ gcd(x^2 - 1, x^2 + 2x + 1)
 The `Poly` constructor is used to create sparse, multivariate, symbolic polynomials. These have some performance gains over a simple symbolic expression and some additional methods.
 
 ```@example usage
-q = Poly(x^2 * y + 3x - 1, x, y)
-degree(q), degree(q, y), SymJ.nterms(q)
+q = SymJ.Poly(x^2 * y + 3x - 1, x, y)
+SymJ.degree(q), SymJ.degree(q, y), SymJ.nterms(q)
 ```
 
 ### Equations and inequalities

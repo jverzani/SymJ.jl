@@ -30,7 +30,6 @@ export solve, limit, series
 export OrderedDict     # (OrderedCollections'): the solutions of a system; exported so they print as OrderedDict(…)
 export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
 export Relation, lhs, rhs, Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
-export Poly, coefficients, degree
 
 include("numbers.jl")
 include("types.jl")

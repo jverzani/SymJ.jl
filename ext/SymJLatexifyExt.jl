@@ -11,7 +11,7 @@
 module SymJLatexifyExt
 
 using SymJ
-using SymJ: Relation, SymSet, SymInterval, CylindricalSet, Cases, SymSeries, Membership,
+using SymJ: Relation, Poly, SymSet, SymInterval, CylindricalSet, Cases, SymSeries, Membership,
             _NotFact, NumberSet, SymNumber, SolutionSet, ImageSet, ConditionSet
 using Latexify
 

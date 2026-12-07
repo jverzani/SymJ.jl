@@ -454,6 +454,8 @@ end
     @test !Base.isexported(SymJ, :N)
     @test Base.ispublic(SymJ, :groebner)
     @test Base.isexported(SymJ, :has)
+    @test !Base.isexported(SymJ, :Poly)                             # public: Polynomials.jl can be loaded too
+    @test SymJ.Commands.degree === SymJ.degree
     # brought into scope by `using`, in a fresh module
     m = Module()
     Core.eval(m, :(using SymJ, SymJ.Commands))
