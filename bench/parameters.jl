@@ -11,7 +11,7 @@
 # ...), comparing each workload's best time; see docs/src/design.md, "Parameters".
 using BenchmarkTools
 using SymJ
-using SymJ: Sym
+using SymJ: Sym, N
 
 const x, y, z, w = Sym(:x), Sym(:y), Sym(:z), Sym(:w)
 

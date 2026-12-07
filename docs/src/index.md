@@ -21,7 +21,7 @@ for integrals, works on them.
 
 - The [Design notes](@ref) record each decision in detail, with measurements.
 
-- The [Reference](@ref) lists the functions. Most functions are not exported and need qualifying (`SymJ.name`); `using SymJ.AllCommands` brings them all into scope instead (see [`SymJ.AllCommands`](@ref)).
+- The [Reference](@ref) lists the functions. Most functions are not exported and need qualifying (`SymJ.name`); `using SymJ.Commands` brings the common ones into scope, and `using SymJ.All` all of them (see [`SymJ.Commands`](@ref) and [`SymJ.All`](@ref)).
 
 ## General usage
 
@@ -109,19 +109,19 @@ f = lambdify(ex, x)
 ex(0.5), f(0.5)      # the ex call is much costlier
 ```
 
-For symbolic constants, a call without a value will return a Julia number (as will `SymJ.unwrap_const`) with a matching type; the `N` function gives a `Float64`:
+For symbolic constants, a call without a value will return a Julia number (as will `SymJ.unwrap_const`) with a matching type; the unexported `SymJ.N` function gives a `Float64`:
 
 ```@example usage
 ex = one(x)/2
-ex(), N(ex)
+ex(), SymJ.N(ex)
 ```
 
 ```@example usage
 ex = Sym(10)^309
-N(ex), ex() |> log10
+SymJ.N(ex), ex() |> log10
 ```
 
-The unexported `nsimplify` function is a partial inverse to `N`; it will identify some numeric values as symbolic constants.
+The unexported `nsimplify` function is a partial inverse to `SymJ.N`; it will identify some numeric values as symbolic constants.
 
 ```@example usage
 SymJ.nsimplify(1.4142135623730951)

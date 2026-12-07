@@ -17,13 +17,16 @@ import CommonEq: Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
 RuntimeGeneratedFunctions.init(@__MODULE__)
 import TermInterface: isexpr, iscall, head, children, operation, arguments, maketerm
 
-export Sym
-export @syms, subs, lambdify, expand, free_symbols, has, N
-export cancel, factor, apart, resultant, discriminant, groebner, reduced
-export solve, lambertw, series, limit, simplify, refine
-export assuming, @assume, @assuming, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
+# the everyday names; the rest of the interface is `public` (see commands.jl), brought
+# into scope by `using SymJ.Commands` (the common ones) or `using SymJ.All` (all of them)
+export Sym, @syms
+export lambdify, free_symbols, subs, has
+export expand, factor, simplify
+export cancel, apart
+export solve, limit, series
+export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
 export Relation, lhs, rhs, Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
-export Poly, gens, coefficients, exponent_vectors, degree, divides
+export Poly, coefficients, degree
 
 include("numbers.jl")
 include("types.jl")

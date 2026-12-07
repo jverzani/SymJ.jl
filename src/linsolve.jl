@@ -16,7 +16,7 @@ unknown is `solve(eq, x)`, which gives a vector of values instead.
   has one solution, with the pivot variables given in terms of the free ones, which map
   to themselves.
 - **Polynomial (and rational) systems** are solved through a lex Gröbner basis
-  ([`groebner`](@ref)), which is triangular, by back-substitution. The values are exact
+  ([`SymJ.groebner`](@ref)), which is triangular, by back-substitution. The values are exact
   where the equations in one variable along the way can be solved exactly, numeric
   otherwise. With infinitely many solutions, the variables left free map to
   themselves.

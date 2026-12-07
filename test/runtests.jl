@@ -1,5 +1,6 @@
 using SymJ
 using SymJ: PI, E, IM, ADD, MUL, POW, FN, NUMBER, kind
+using SymJ: N, lambertw, resultant, discriminant, groebner, reduced, gens, exponent_vectors, divides   # public, unexported
 using SymJ: @parameters, parameter, isparameter, free_parameters   # internal for now
 using SymJ: AbstractSymbolic, SymNumber, SymFunction, numer_denom, factor_squarefree, Assumptions   # unexported
 using TermInterface

@@ -229,26 +229,26 @@ The conversion of a symbolic constant to a numeric Julia value can be controlled
 | call | gives | note |
 |:-----|:------|:-----|
 | `ex()`, `SymJ.unwrap_const(ex)` | the exact Julia value | `Int`, `Rational`, `π`, …; a float where Julia's arithmetic gives one (`sqrt(2)`) |
-| `N(ex)` | a `Float64` (`ComplexF64` when not real) | checked in higher precision |
+| `SymJ.N(ex)` | a `Float64` (`ComplexF64` when not real) | checked in higher precision |
 | `float(ex)` | a `Float64` or a `BigFloat` (or their complex) | as Julia's `float`: `BigFloat` when `ex` holds a big integer or rational, or is past `Float64`'s range |
 | `SymJ.evalf(ex, T, prec)` | a `T` (`Complex{T}` when not real) | for `BigFloat` type, use `prec` bits |
 | `T(ex)` (`Int`, `Rational`, `Float64`, `BigFloat`, …) | a `T` | an `InexactError` when the value is not a `T` |
 
-`N` is a function which returns a `Float64` value for a numeric expression; `float` returns an `AbstractFloat` value, possibly a `BigFloat`. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
+`SymJ.N` (not exported) is a function which returns a `Float64` value for a numeric expression; `float` returns an `AbstractFloat` value, possibly a `BigFloat`. All but `T(ex)` return an expression with a free variable unchanged, so `SymJ.unwrap_const` and `float` can be mapped over a mix of constants and expressions:
 
 ```@example tut
 map(SymJ.unwrap_const, [Sym(3) / 4, sqrt(Sym(2)), x^2 + x]), float(Sym(pi) / 4)
 ```
 
 ```@example tut
-N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)
+SymJ.N(Sym(10)^400), float(Sym(10)^400), SymJ.evalf(sqrt(Sym(2)), BigFloat, 100)
 ```
 
 The value from `N`, `float` and `SymJ.evalf` is computed with more precision where `Float64` (or the requested precision) loses it, so digits lost to cancellation are recovered:
 
 ```@example tut
 ex = sqrt(Sym(10)^20 + 1) - Sym(10)^10
-sqrt(1e20 + 1) - 1e10, N(ex), SymJ.evalf(ex, BigFloat, 64)
+sqrt(1e20 + 1) - 1e10, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 64)
 ```
 
 Julia's number types convert a value that fits them: `Int(Sym(3))`, `Rational(Sym(7)/2)`, `BigFloat(Sym(pi))` at the current precision. Rounding works as for numbers, with a rounding mode, `digits` or `sigdigits` (exactly: a rational), or to an integer type:
@@ -702,7 +702,7 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 
 ```@example tut
 P = Poly(p, x)
-coefficients(P), exponent_vectors(P), degree(P)
+coefficients(P), SymJ.exponent_vectors(P), degree(P)
 ```
 
 Other symbols become coefficients:
@@ -769,14 +769,14 @@ a common root. It is a polynomial in the other variables, so it
 eliminates `x` from a system:
 
 ```@example tut
-resultant(x^2 + y^2 - 1, x - y, x)
+SymJ.resultant(x^2 + y^2 - 1, x - y, x)
 ```
 
 The discriminant is zero exactly when a polynomial has a repeated root:
 
 ```@example tut
 @syms a b c
-discriminant(a*x^2 + b*x + c, x), discriminant(x^3 + a*x + b, x)
+SymJ.discriminant(a*x^2 + b*x + c, x), SymJ.discriminant(x^3 + a*x + b, x)
 ```
 
 ### Gröbner bases
@@ -786,21 +786,21 @@ has the same common zeros. In the lex order, the default, it is
 triangular: the last polynomials involve only the last variables.
 
 ```@example tut
-groebner([x^2 + y^2 - 1, x*y - 1//4], x, y)
+SymJ.groebner([x^2 + y^2 - 1, x*y - 1//4], x, y)
 ```
 
 The basis is `[1]` exactly when the polynomials have no common zero:
 
 ```@example tut
-groebner([x^2 + y^2 - 1, x^2 + y^2 - 4], x, y)
+SymJ.groebner([x^2 + y^2 - 1, x^2 + y^2 - 4], x, y)
 ```
 
-`reduced` divides by the basis. The remainder is zero exactly when a
+`SymJ.reduced` divides by the basis. The remainder is zero exactly when a
 polynomial is in the ideal:
 
 ```@example tut
-G = groebner([x^2 + y^2 - 1, x - y], x, y)
-reduced(x^2 - y^2, G, x, y), reduced(x^3, G, x, y)
+G = SymJ.groebner([x^2 + y^2 - 1, x - y], x, y)
+SymJ.reduced(x^2 - y^2, G, x, y), SymJ.reduced(x^3, G, x, y)
 ```
 
 ## Piecewise functions

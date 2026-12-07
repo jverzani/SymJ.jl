@@ -659,7 +659,7 @@ as a function, for `map` and other generic code (as `unwrap_const` in SymbolicUt
 SymEngine and Giac). Exact values stay exact: `SymJ.unwrap_const(Sym(1)/2) === 1//2`,
 `SymJ.unwrap_const(PI) === π`, `SymJ.unwrap_const(sqrt(Sym(2))) === sqrt(2)`; an expression
 with a free symbol and a non-`Sym` argument are returned unchanged. Not exported. For
-float values, see [`N`](@ref), `float` and [`SymJ.evalf`](@ref).
+float values, see [`SymJ.N`](@ref), `float` and [`SymJ.evalf`](@ref).
 
 ```julia
 map(SymJ.unwrap_const, [Sym(2), x + 1, Sym(3)/4])   # Any[2, x + 1, 3//4]
@@ -675,7 +675,7 @@ The value of a constant expression as a float, following Julia's `float`, whose 
 follows its argument's: a `BigFloat` (at the current precision, as
 [`SymJ.evalf`](@ref)`(ex, BigFloat)`) when the expression holds a big integer or rational
 (`float(Sym(10)^400)`, `float(1/Sym(3)^50)`) or its value is past `Float64`'s range
-(`float(exp(Sym(1000)))`), else a `Float64` as [`N`](@ref) (`float(Sym(pi))`). Not real,
+(`float(exp(Sym(1000)))`), else a `Float64` as [`SymJ.N`](@ref) (`float(Sym(pi))`). Not real,
 a complex of either. An expression with a free symbol is returned unchanged, so generic
 code calling `float` works on it. For an array, `float(A)` is `float.(A)`, as Julia's
 docstring has it (the element type follows the values: `float(Sym[1, 2])` is a
@@ -1021,7 +1021,7 @@ _binom(n::Int, k::Int) = n <= 60 ? SymNumber(binomial(n, k)) : SymNumber(binomia
 ## numeric evaluation
 
 """
-    N(ex)
+    SymJ.N(ex)
 
 Evaluate `ex` numerically as a `Float64` (or `ComplexF64` when the value is not real).
 The value is checked in higher precision: where Float64 arithmetic loses it (terms that
@@ -1066,7 +1066,7 @@ The value of a constant expression as a `T` (a `Complex{T}` when it is not real)
 float type. For `BigFloat`, `prec` bits (by default the current `precision(BigFloat)`):
 the value is computed with more until two evaluations agree to `prec` bits, so digits
 lost to cancellation are recovered, then rounded to `prec` bits. For `Float64` this is
-[`N`](@ref); other types (`Float32`) are `N` converted. An expression with a free symbol is
+[`SymJ.N`](@ref); other types (`Float32`) are `N` converted. An expression with a free symbol is
 returned unchanged. Not exported.
 
 The conversions of a symbolic number to a Julia number:
