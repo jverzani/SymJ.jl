@@ -117,6 +117,13 @@ end
     @test float(Sym) === Sym
     @test float.([Sym(1) / 2, PI]) == [0.5, Float64(π)]
     @test isequal(float.([x, Sym(1) / 2]), Any[x, 0.5])
+    # float of an array is float.(A), as Julia's (it threw a MethodError on convert)
+    @test float(Sym[1, 2]) == [1.0, 2.0]
+    @test float(Sym[1, 2]) isa Vector{Float64}
+    @test float(Sym[1 2; 3 4]) == [1.0 2.0; 3.0 4.0]
+    @test isequal(float(Sym[x, Sym(1) / 2]), float.(Sym[x, Sym(1) / 2]))
+    @test float(Sym[Sym(10)^400]) == [BigFloat(big(10)^400)]
+    @test isempty(float(Sym[]))
     # float as Julia's: a BigFloat for big numbers and past Float64's range
     @test float(Sym(10)^400) == BigFloat(big(10)^400)
     @test float(1 / Sym(3)^50) isa BigFloat
