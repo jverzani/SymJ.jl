@@ -13,6 +13,8 @@ using Base.ScopedValues: ScopedValue, with
 import GruntzLimit
 import LinearAlgebra
 import OrderedCollections: OrderedDict
+import Primes
+import Primes: factor, isprime, nextprime, prevprime, prime, totient, divisors
 using GruntzLimit: GruntzError
 import CommonEq: Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
 RuntimeGeneratedFunctions.init(@__MODULE__)
@@ -48,6 +50,7 @@ include("modgcd.jl")
 include("rational.jl")
 include("squarefree.jl")
 include("factor.jl")
+include("primes.jl")
 include("vanhoeij.jl")
 include("eez.jl")
 include("ratfun.jl")

@@ -21,6 +21,8 @@ const _COMMANDS = (
     :factor_squarefree, :squarefree_part, :nterms, :divexact, :estimate_expand_size,
     :with_time_limit, :TimeLimitExceeded, :time_remaining_before_limit, :appellf1,
     :resultant, :discriminant, :groebner, :reduced, :gens, :exponent_vectors, :divides,
+    # integers and primes (Primes.jl's functions, with methods for Sym)
+    :factorint, :isprime, :nextprime, :prevprime, :prime, :totient, :divisors,
     # linear algebra
     :rref, :charpoly, :jordan_form, :permanent, :rotation_matrix, :hermite_normal_form,
     :hermite_normal_decomp, :smith_normal_form, :smith_normal_decomp,
@@ -43,6 +45,7 @@ const _COMMON = (
     :gather, :coeff, :numer_denom, :radsimp, :simplify_trig, :simplify_hyperbolic,
     :simplify_log, :simplify_powers, :simplify_radicals, :simplify_rational,
     :lambertw, :resultant, :discriminant, :groebner, :factor_squarefree,
+    :factorint, :isprime, :nextprime, :prevprime, :prime, :totient, :divisors,
     :rref, :charpoly, :jordan_form,
     :PI, :E, :IM, :oo,
 )

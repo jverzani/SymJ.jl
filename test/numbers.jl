@@ -206,3 +206,35 @@ end
     @test string(zoo) == "zoo"
     @test SymJ.summation(1 / x^2, (x, 1, oo)) == PI^2 / 6
 end
+
+@testset "integers and primes (Primes.jl)" begin
+    @syms x
+    @test SymJ.factorint(360) == Dict(2 => 3, 3 => 2, 5 => 1)
+    @test collect(SymJ.factorint(Sym(-12))) == [-1 => 1, 2 => 2, 3 => 1]   # as SymPy's factorint
+    @test collect(SymJ.factorint(Sym(0))) == [0 => 1]
+    @test isempty(SymJ.factorint(Sym(1)))
+    @test SymJ.factorint(Sym(2)^70) == Dict(2 => 70)                        # a BigInt inside
+    @test_throws ArgumentError SymJ.factorint(x)
+    @test_throws ArgumentError SymJ.factorint(Sym(7) // 2)
+    @test SymJ.isprime(Sym(7))
+    @test !SymJ.isprime(Sym(91))
+    @test_throws ArgumentError SymJ.isprime(x)                              # not a recursion
+    @test_throws ArgumentError SymJ.isprime(sqrt(Sym(2)))
+    @test SymJ.nextprime(Sym(100)) == 101
+    @test SymJ.nextprime(Sym(100)) isa Sym
+    @test SymJ.nextprime(Sym(100), 2) == 103
+    @test SymJ.prevprime(Sym(100)) == 97
+    @test SymJ.prime(Sym(10)) == 29
+    @test SymJ.totient(Sym(36)) == 12
+    @test SymJ.divisors(Sym(12)) == Sym[1, 2, 3, 4, 6, 12]
+    # factor of an expression stays a number; of a Julia integer it is Primes'
+    @test factor(Sym(360)) == 360
+    @test factor(360) == SymJ.factorint(360)
+    @test factor(1 // 2) == Sym(1) / 2
+    # one `factor` with Primes loaded too: no clash
+    m = Module()
+    Core.eval(m, :(using SymJ, Primes))
+    @test Core.eval(m, :(factor(12))) == Dict(2 => 2, 3 => 1)
+    @test Core.eval(m, :(factor(Sym(:x)^2 - 1))) == factor(x^2 - 1)
+    @test Core.eval(m, :(isprime(Sym(13))))
+end
