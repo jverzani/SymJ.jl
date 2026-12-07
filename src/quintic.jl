@@ -40,9 +40,11 @@ function _solvable_quintic(c::Vector{Sym})
     all(k -> isone(denominator(e[k] * L^(6 - k))), 1:5) || return nothing
     setprecision(BigFloat, 512) do
         C = Complex{BigFloat}
-        m = C[C.(ti); one(C)]
-        z = _aberth(m, big(2.0)^-200)
-        dm = [k * m[k + 1] for k in 1:5]
+        # (typed: an untyped element type here was compiled for abstract vectors, and
+        # loading a package with a new lastindex method, as JSON, invalidated it)
+        m = C[C.(ti); one(C)]::Vector{C}
+        z = _aberth(m, big(2.0)^-200)::Vector{C}
+        dm = C[k * m[k + 1] for k in 1:5]
         for k in 1:5, _ in 1:20
             d = evalpoly(z[k], dm)
             iszero(d) && break
