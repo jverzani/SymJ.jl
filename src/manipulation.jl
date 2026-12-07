@@ -132,6 +132,17 @@ and a number is found where a sum or a product stores it, as `has(x - 1, -1)` an
 has(ex::Sym, x::Sym) = _eq(ex, x) || _hasfactor(ex, x) || (x.kind == NUMBER && _hasstorednum(ex, x.num)) ||
     any(a -> has(a, x), ex.args) || any(a -> has(a, x), ex.exps)
 
+"""
+    occursin(x, ex::Sym)
+
+Does `x` (an expression or a number) occur as a subexpression of `ex`? The same as
+`SymJ.has(ex, x)`, with Julia's order, needle first: whole nodes only, and the powers a
+product holds and the numbers a sum or product stores, so `occursin(sqrt(y),
+x*sqrt(y))` and `occursin(3, 3x)`, but not `occursin(x + 1, x^2 + x + 1)` (the sum has
+no node `x + 1`). For a pattern, see `occursin(p::SymJ.Pattern, ex)`.
+"""
+Base.occursin(x::Union{Sym,Number}, ex::Sym) = has(ex, Sym(x))
+
 # a sum's constant and coefficients and a product's coefficient, not the implicit 0 and 1
 # (has(x - 1, -1) was false; SymPy #16054)
 _hasstorednum(ex::Sym, n::SymNumber) =
