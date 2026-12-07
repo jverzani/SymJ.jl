@@ -31,6 +31,19 @@ using SymJ
 
 (The package loads relatively quickly, though it can take a while to precompile.)
 
+!!! note "With Symbolics and other symbolic packages"
+    SymJ can be loaded together with other packages, but some of its exported names are
+    exported by them too: `@syms`, `expand`, `simplify`, `limit` and `series` by
+    Symbolics.jl (and ModelingToolkit); `Sym`, `@syms`, `expand` and `simplify` by
+    SymbolicUtils.jl; `subs`, `free_symbols`, `lambdify`, `expand` and `series` by
+    SymEngine.jl; `factor` and `solve` by Nemo and AbstractAlgebra; and most of them by
+    SymPy.jl. Julia reports such a name as ambiguous only where it is used unqualified:
+    there, write `SymJ.simplify(ex)`, or choose SymJ's with `using SymJ: simplify`.
+
+    Some names are shared rather than clashing, because SymJ adds methods to another
+    package's function: `solve` is CommonSolve's (as in Roots.jl), `factor` is Primes'
+    and `Eq`, `⩵`, `≪` and the other relations are CommonEq's.
+
 ### Symbolic variables and numbers
 
 Variables are made with `@syms`, or with `Sym` from a name. Numbers
