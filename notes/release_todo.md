@@ -10,21 +10,21 @@
   open
 - [ ] Organize the SymPy issue audit notes (`notes/sympy_review/`): a summary per round,
   linked from the roadmap
-- [ ] README: status, installation, docs badge and links current
-- [ ] Docs deployment: GitHub Pages enabled and the `DOCUMENTER_KEY` secret set, so
-  `deploydocs` publishes (a local build skips deployment)
+- [ ] README: status line and installation (`] add SymJ` once registered); badges are in
+- [x] Docs deployment: GitHub Pages serves the `gh-pages` branch, updated by CI
 
 ## Interface
 
-- [ ] Review the exported functions (`src/SymJ.jl`)
+- [x] Review the exported functions (`src/SymJ.jl`): regrouped in #273 (`SymJ.Commands`,
+  `SymJ.All`); Primes.jl functions public (#274); `OrderedDict` exported for printing (#275)
   - [x] internal-looking names unexported: `AbstractSymbolic`, `SymNumber`,
     `SymFunction`, `Assumptions`, `evaluate`, `lambdify_expr`, `register_function!`,
     `numer_denom`, `factor_squarefree`, `squarefree_part`, `divexact`, `nterms`,
     `GruntzError`
   - [x] `SymJ.numer_denom`, `SymJ.factor_squarefree` in the tutorial pages
-  - [ ] names that clash with companion packages (`Poly`, `degree`, `coefficients`,
-    `gens`, `divides`, `Sym`, `@syms`, `subs`, `Eq`, `N`, `solve`), the one-letter `N`,
-    and the operators `⩵`, `≷`
+  - [x] `N`, `gens`, `divides` unexported (#273)
+  - [ ] names that may clash with companion packages (`Poly`, `degree`, `coefficients`,
+    `Sym`, `@syms`, `subs`, `Eq`, `solve`) and the operators `⩵`, `≷`: keep, or decide
 
 ## Dependencies
 
@@ -36,8 +36,22 @@
 - [x] With that release, add the waiting tests: ∫₀¹ (√x - 1)/log x = log(3/2)
   (RischIntegrate #177) and SymPy #4231 (RischIntegrate #157)
 
+- [x] Primes.jl (#274) and OrderedCollections (#275) added with compat entries
+- [x] Compat updates: Dependabot's `julia` ecosystem (`.github/dependabot.yml`) opens
+  the compat PRs, so no CompatHelper workflow
+
+## Review
+
+- [x] AppellF1 (#267): provenance and code reviewed by a person
+
 ## Release
 
 - [x] Merge or close the open PRs (#203, #204, #205, #206)
 - [ ] Merge the release-prep PR
-- [ ] Register v0.1.0 in General (`Project.toml` is at 0.1.0; TagBot tags the release)
+- [ ] Wait for Julia 1.13.5 (the fix for julia#65238 is in it, in testing now); then
+  recheck load time and whether the #227 inference barrier can be rolled back
+- [ ] Register v0.1.0 in General (`Project.toml` is at 0.1.0; TagBot tags the release).
+  The name has 4 characters, under AutoMerge's minimum of 5, so a registry maintainer
+  merges it by hand: say in the registration comment that it follows SymPy's naming
+- [ ] Then SymJIntegrate and SymJOSR: SymJ compat entries in place of path or URL
+  sources, and register them
