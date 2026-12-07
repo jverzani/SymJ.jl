@@ -79,3 +79,49 @@ end
     @test ForwardDiff.derivative(w, 1.5) ≈ diff(w, x)(1.5)
     @test ForwardDiff.gradient(v -> lambdify(x^2 * y, x, y)(v...), [2.0, 3.0]) ≈ [12.0, 4.0]
 end
+
+@testset "precompiled code survives packages extending foreach and lastindex" begin
+    # JSON's lazy types add foreach and lastindex methods; a call to either on a value
+    # inferred only abstractly made Julia discard thousands of SymJ's compiled methods,
+    # and the first diff recompiled for 6-7 s (SymJOSR). The same methods for two dummy
+    # types, in a fresh process: count SymJ's cached method instances they invalidate.
+    # (A count, not a time: under Pkg.test's --check-bounds=yes or coverage the native
+    # code is not used and everything compiles anyway. Main lost 1448 of about 4000.)
+    # The count reads Julia internals (specializations, mi.cache, max_world): if a future
+    # Julia drops or reshapes them, the test is skipped rather than failed.
+    code = """
+    using SymJ
+    function _nvalid()
+        n = 0
+        for name in names(SymJ; all = true)
+            isdefined(SymJ, name) || continue
+            f = getfield(SymJ, name)
+            f isa Function || continue
+            for m in methods(f)
+                m.module === SymJ || continue
+                for mi in Base.specializations(m)
+                    mi isa Core.MethodInstance || continue
+                    ci = isdefined(mi, :cache) ? mi.cache : nothing
+                    while ci !== nothing
+                        ci.max_world == typemax(UInt) && (n += 1)
+                        ci = isdefined(ci, :next) ? ci.next : nothing
+                    end
+                end
+            end
+        end
+        n
+    end
+    before = try _nvalid() catch; 0 end
+    struct _LazyA{T} <: AbstractVector{T} end
+    struct _LazyB{T} <: AbstractDict{String,T} end
+    Base.foreach(f, x::Union{_LazyA{T},_LazyB{T}}) where {T} = nothing
+    Base.lastindex(x::Union{_LazyA{T},_LazyB{T}}) where {T} = 0
+    print(before == 0 ? "skip" : before - _nvalid())
+    """
+    out = last(split(read(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`, String)))
+    if out == "skip"
+        @test_skip false
+    else
+        @test parse(Int, out) < 100
+    end
+end

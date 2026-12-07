@@ -410,7 +410,7 @@ function _gconvert(exs::Vector{Sym}, vars::Vector{Sym}, params::Vector{Sym}, ctx
             P = Poly{SymNumber}(ex, gs)
             iszero(P) && continue
             l = reduce(lcm, (big(_denominator(c)) for c in P.coefs); init = big(1))
-            ms = W[_gmono(ctx, [_exponent(m, P.layout, nv, i) for i in 1:nv]) for m in P.monos]
+            ms = W[_gmono(ctx, Int[_exponent(m, P.layout, nv, i) for i in 1:nv]) for m in P.monos]
             cs = SymNumber[c * SymNumber(l) for c in P.coefs]
             push!(F, _gpsorted(ms, cs, ctx))
         end
@@ -424,7 +424,7 @@ function _gconvert(exs::Vector{Sym}, vars::Vector{Sym}, params::Vector{Sym}, ctx
         l = reduce(lcm, (big(_denominator(c)) for c in P.coefs); init = big(1))
         groups = Dict{W,Tuple{Vector{Vector{Int}},Vector{SymNumber}}}()
         for (m, c) in zip(P.monos, P.coefs)
-            e = [_exponent(m, P.layout, nv + np, i) for i in 1:(nv+np)]
+            e = Int[_exponent(m, P.layout, nv + np, i) for i in 1:(nv+np)]   # (typed: e[...:end] was an abstract lastindex on 1.12)
             gm = _gmono(ctx, e[1:nv])
             es, cs = get!(() -> (Vector{Int}[], SymNumber[]), groups, gm)
             push!(es, e[(nv+1):end])

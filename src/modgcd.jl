@@ -602,8 +602,10 @@ function _gcd_monomial(a::Poly{SymNumber}, b::Poly{SymNumber})
     eb = [[_exponent(m, b.layout, n, j) for j in 1:n] for m in b.monos]
     μa = [minimum(e[j] for e in ea) for j in 1:n]
     μb = [minimum(e[j] for e in eb) for j in 1:n]
-    foreach(e -> (e .-= μa), ea)
-    foreach(e -> (e .-= μb), eb)
+    # (for loops, not foreach: ea and eb are inferred only as arrays, and a package adding
+    # a foreach method (JSON's lazy types) invalidated all the code above this; SymJOSR)
+    for e in ea; e .-= μa; end
+    for e in eb; e .-= μb; end
     da = [maximum(e[j] for e in ea) for j in 1:n]
     db = [maximum(e[j] for e in eb) for j in 1:n]
     ca = [Int(mod(big(_numerator(c)), p)) for c in a.coefs]
