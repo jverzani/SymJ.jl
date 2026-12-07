@@ -523,7 +523,7 @@ end
     @test factor((x^2 - 1) / (x^2 + 2x + 1)) == (x - 1) / (x + 1)
     @test factor(sin(x)^2 - 1) == (sin(x) - 1) * (sin(x) + 1)
     @test factor(x / (x + 0.5)) == x / (x + 0.5)
-    @test factor(12) == 12
+    @test factor(Sym(12)) == 12          # a Julia integer's factor is Primes' (test/numbers.jl)
 
     # partial fractions
     @test apart(1 / (x^2 - 1)) == (1 // 2) / (x - 1) - (1 // 2) / (x + 1)

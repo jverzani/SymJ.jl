@@ -53,6 +53,11 @@ The facts say which values the symbols take, not which numbers the factors may u
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`, not `(x - im)*(x + im)`. For the roots in ℂ use [`solve`](@ref).
 
+`factor` is Primes.jl's function, so loading both packages leaves one `factor`: for a
+Julia integer it is Primes' prime factorization (`factor(12)` is `2^2 * 3`), while an
+integer in an expression is already factored (`factor(Sym(12))` is `12`). For the prime
+factorization of a `Sym` integer use [`SymJ.factorint`](@ref).
+
 Multivariate inputs are factored through Kronecker substitution, whose cost grows
 with the product of the degrees in each variable; very large inputs throw an
 `ArgumentError` rather than run for a long time.
@@ -138,6 +143,8 @@ function _factor_sym(ex::Sym; gcd_method::Symbol = :auto)::Sym
     end
     r
 end
+# a number other than a Julia integer (whose `factor` is Primes', the prime
+# factorization; see `SymJ.factorint`) is its own factorization
 factor(x::Number; gcd_method::Symbol = :auto) = Sym(x)
 
 # (off for simplify's factoring candidate: C₁eˣ + C₂e²ˣ is no simpler as (C₁ + C₂eˣ)eˣ)
