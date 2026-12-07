@@ -698,18 +698,18 @@ SymJ.minimal_polynomial(cos(Sym(pi) / 7), x)
 
 ### Construction of Poly objects
 
-`Poly` converts an expression into a sparse, multivariate polynomial in given generators. Its coefficients and exponents are available; `Sym` converts it back to an expression.
+`SymJ.Poly` converts an expression into a sparse, multivariate polynomial in given generators. (`Poly`, `degree` and `coefficients` are public but not exported, so SymJ can be loaded alongside Polynomials.jl; `using SymJ.Commands` brings them into scope.) Its coefficients and exponents are available; `Sym` converts it back to an expression.
 
 ```@example tut
-P = Poly(p, x)
-coefficients(P), SymJ.exponent_vectors(P), degree(P)
+P = SymJ.Poly(p, x)
+SymJ.coefficients(P), SymJ.exponent_vectors(P), SymJ.degree(P)
 ```
 
 Other symbols become coefficients:
 
 ```@example tut
-Q = Poly(a * x^2 + b * x + c, x)
-coefficients(Q)
+Q = SymJ.Poly(a * x^2 + b * x + c, x)
+SymJ.coefficients(Q)
 ```
 
 Some evaluations are more performant using the `Poly` type, such as those involving the expansion of high powers of a polynomial.

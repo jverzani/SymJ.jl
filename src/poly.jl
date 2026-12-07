@@ -36,13 +36,13 @@ Base.:(==)(a::_Layout, b::_Layout) = a === b || a.widths == b.widths
 _total(L::_Layout) = sum(L.widths; init = 0)
 
 """
-    Poly{C}
+    SymJ.Poly{C}
 
 Sparse multivariate polynomial in the generators `gens(p)` with coefficients of type `C`:
 `SymNumber` for numeric coefficients, or `Sym` for symbolic ones. Terms are stored in
 lex order with `gens(p)[1]` most significant.
 
-    Poly(ex, x, y, ...)
+    SymJ.Poly(ex, x, y, ...)
 
 Convert the expression `ex` to a polynomial in `x, y, ...`. Coefficients are `SymNumber`
 when they are all numeric, and `Sym` otherwise (so `Poly(a*x^2 + b, x)` has coefficients
@@ -206,7 +206,7 @@ Number of nonzero terms.
 nterms(p::Poly) = length(p.monos)
 
 """
-    coefficients(p::Poly)
+    SymJ.coefficients(p::Poly)
 
 Coefficients of `p` in lex order (aligned with [`SymJ.exponent_vectors`](@ref)).
 """
@@ -227,8 +227,8 @@ function _genindex(p::Poly, x::Sym)
 end
 
 """
-    degree(p::Poly)
-    degree(p::Poly, x)
+    SymJ.degree(p::Poly)
+    SymJ.degree(p::Poly, x)
 
 Total degree, or the degree in the generator `x`. The zero polynomial has degree `-1`.
 """

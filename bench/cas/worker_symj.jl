@@ -2,7 +2,7 @@
 # SymJOSR, RUBI's rules, combined)
 const T_START = time()
 using SymJ
-using SymJ: N
+using SymJ: N, Poly, degree
 import GruntzLimit, RischIntegrate, SymJIntegrate, SymJOSR, TermInterface
 import SpecialFunctions, PolyLog, HypergeometricFunctions   # load SymJ's extensions for special functions
 const NAMES = (:x, :y, :z, :w, :t, :a, :b, :c, :d, :n,

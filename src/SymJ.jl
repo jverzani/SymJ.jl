@@ -28,7 +28,6 @@ export cancel, apart
 export solve, limit, series
 export assuming, @assume, @assuming, refine, ℤ, ℚ, ℝ, ℂ, Integers, Rationals, Reals, Complexes
 export Relation, lhs, rhs, Eq, Lt, Le, Gt, Ge, Ne, ⩵, ≪, ≦, ≫, ≧, ≶, ≷
-export Poly, coefficients, degree
 
 include("numbers.jl")
 include("types.jl")
