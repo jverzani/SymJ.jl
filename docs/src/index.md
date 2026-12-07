@@ -40,10 +40,6 @@ using SymJ
     SymPy.jl. Julia reports such a name as ambiguous only where it is used unqualified:
     there, write `SymJ.simplify(ex)`, or choose SymJ's with `using SymJ: simplify`.
 
-    Some names are shared rather than clashing, because SymJ adds methods to another
-    package's function: `solve` is CommonSolve's (as in Roots.jl), `factor` is Primes'
-    and `Eq`, `⩵`, `≪` and the other relations are CommonEq's.
-
 ### Symbolic variables and numbers
 
 Variables are made with `@syms`, or with `Sym` from a name. Numbers
