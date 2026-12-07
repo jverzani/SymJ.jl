@@ -23,8 +23,10 @@
     `GruntzError`
   - [x] `SymJ.numer_denom`, `SymJ.factor_squarefree` in the tutorial pages
   - [x] `N`, `gens`, `divides` unexported (#273)
-  - [ ] names that may clash with companion packages (`Poly`, `degree`, `coefficients`,
-    `Sym`, `@syms`, `subs`, `Eq`, `solve`) and the operators `⩵`, `≷`: keep, or decide
+  - [x] names that may clash with other packages: `Poly`, `degree`, `coefficients`
+    public, not exported (#277, for Polynomials.jl); the rest kept, with a docs note on
+    the clashes with Symbolics, SymEngine, Nemo and others (#278); `Eq` and the
+    relations are CommonEq's, `solve` CommonSolve's, `factor` Primes' (shared, no clash)
 
 ## Dependencies
 
