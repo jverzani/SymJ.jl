@@ -666,8 +666,10 @@ follows its argument's: a `BigFloat` (at the current precision, as
 (`float(Sym(10)^400)`, `float(1/Sym(3)^50)`) or its value is past `Float64`'s range
 (`float(exp(Sym(1000)))`), else a `Float64` as [`N`](@ref) (`float(Sym(pi))`). Not real,
 a complex of either. An expression with a free symbol is returned unchanged, so generic
-code calling `float` works on it. For an array, broadcast: `float.(A)`. `float(Sym)` is
-`Sym`. See the table of conversions under [`SymJ.evalf`](@ref).
+code calling `float` works on it. For an array, `float(A)` is `float.(A)`, as Julia's
+docstring has it (the element type follows the values: `float(Sym[1, 2])` is a
+`Vector{Float64}`). `float(Sym)` is `Sym`. See the table of conversions under
+[`SymJ.evalf`](@ref).
 """
 function Base.float(ex::Sym)
     _hasfree(ex) && return ex
@@ -681,6 +683,9 @@ function Base.float(ex::Sym)
     v
 end
 Base.float(::Type{Sym}) = Sym
+# (Base's float(A) converts to the type of float(zero(eltype(A))), Float64 here, and
+# failed on every Sym array; float's type follows the value, so broadcast instead)
+Base.float(A::AbstractArray{Sym}) = float.(A)
 
 # a big integer or rational among ex's numbers
 _has_bignum(ex::Sym) = _has_node(ex, t -> t.num isa SymNumber && t.num.tag == T_BIG ||
