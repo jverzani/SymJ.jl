@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solving — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=3334d817">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=579b2c1b">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Solving — SymJ.jl">
   <meta property="og:title" content="Solving — SymJ.jl">
@@ -506,7 +506,7 @@ SymJ.fsolve(log(x) + sin(x) ~ 1, x, (0, 4))
 <h4 id="External-zero-finding" class="md-heading">External zero finding<a href="#External-zero-finding" class="md-heading-anchor" aria-label="Link to this section">#</a></h4>
 <p>The packages for numerical root finding also take SymJ expressions as they are, since an expression is callable (<code class="md-code-inline">lambdify</code> makes a faster function): <code class="md-code-inline">Roots.find_zero(cos(x) - x, 0.5)</code>, or with Newton&#39;s method and the exact derivative, <code class="md-code-inline">find_zero((lambdify(f, x), lambdify(diff(f, x), x)), x0, Roots.Newton())</code>.</p>
 <h3 id="Systems" class="md-heading">Systems<a href="#Systems" class="md-heading-anchor" aria-label="Link to this section">#</a></h3>
-<p>A system of equations gives a vector of solutions, each a <code class="md-code-inline">Dict</code> from the unknowns to their values. A linear system&#39;s answer is a single solution (possibly in terms of free unknowns), yet a vector is returned:</p>
+<p>A system of equations gives a vector of solutions, each an <code class="md-code-inline">OrderedDict</code> from the unknowns to their values, listed in the order the unknowns were given. A linear system&#39;s answer is a single solution (possibly in terms of free unknowns), yet a vector is returned:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -618,6 +618,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=3334d817"></script>
+  <script src="../../assets/materialdocs.js?v=579b2c1b"></script>
 </body>
 </html>
