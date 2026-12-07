@@ -195,7 +195,7 @@ carries out the integrals in `ex`. Not exported.
 
 ```julia
 I = SymJ.Integral(exp(-x^2), (x, 0, Inf))
-N(I)            # 0.886226925452758
+SymJ.N(I)            # 0.886226925452758
 integrate(I)    # sqrt(π)/2
 ```
 """

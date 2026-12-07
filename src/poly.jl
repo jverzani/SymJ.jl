@@ -192,7 +192,7 @@ _genpoly(::Type{C}, gens, L::_Layout, i::Int, ::Type{M} = _monotype(L)) where {C
 ## accessors
 
 """
-    gens(p::Poly)
+    SymJ.gens(p::Poly)
 
 The generators (variables) of `p`, most significant first.
 """
@@ -208,12 +208,12 @@ nterms(p::Poly) = length(p.monos)
 """
     coefficients(p::Poly)
 
-Coefficients of `p` in lex order (aligned with [`exponent_vectors`](@ref)).
+Coefficients of `p` in lex order (aligned with [`SymJ.exponent_vectors`](@ref)).
 """
 coefficients(p::Poly) = p.coefs
 
 """
-    exponent_vectors(p::Poly)
+    SymJ.exponent_vectors(p::Poly)
 
 Exponent vector of each term, in lex order.
 """

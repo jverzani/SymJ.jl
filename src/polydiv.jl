@@ -136,7 +136,7 @@ Base.div(p::Poly, q::Poly) = divrem(p, q)[1]
 Base.rem(p::Poly, q::Poly) = divrem(p, q)[2]
 
 """
-    divides(p::Poly, q::Poly) -> (Bool, quotient)
+    SymJ.divides(p::Poly, q::Poly) -> (Bool, quotient)
 
 Whether `q` divides `p` exactly, and the quotient when it does.
 """

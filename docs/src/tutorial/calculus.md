@@ -239,18 +239,18 @@ numeric limits where `f` is not singular, is a float:
 `integrate(x / sqrt(1 - x^3), (x, 0, 1//2))` is `0.12832…`.
 
 An integrand proven to have no elementary antiderivative, over numeric limits where the
-integral converges, gives the integral unevaluated; `N` (or `float`, or calling it) finds its
+integral converges, gives the integral unevaluated; `SymJ.N` (or `float`, or calling it) finds its
 value by numeric quadrature (QuadGK's), and `SymJ.evalf` to a `BigFloat` precision:
 
 ```@example tut
 ex = integrate(exp(x^3), (x, 0, 1))
-ex, N(ex), SymJ.evalf(ex, BigFloat, 100)
+ex, SymJ.N(ex), SymJ.evalf(ex, BigFloat, 100)
 ```
 
 ```@example tut
 @syms y
 ex = integrate(exp(-x^2 * y^2), (x, 0, 1), (y, 0, 1))
-ex, N(ex)
+ex, SymJ.N(ex)
 ```
 
 Before keeping such an integral, SymJ tries differentiation under the integral sign
@@ -272,7 +272,7 @@ keeping those it cannot do:
 
 ```@example tut
 I = SymJ.Integral(exp(-x^2), (x, 0, Inf))
-I, N(I), integrate(I)
+I, SymJ.N(I), integrate(I)
 ```
 
 `principal_value = true` asks for the Cauchy principal value instead:

@@ -429,26 +429,42 @@ end
           !showable(MIME"text/latex"(), [1, 2])
 end
 
-@testset "public names and SymJ.AllCommands" begin
+@testset "public names, SymJ.Commands and SymJ.All" begin
     cmds = SymJ._COMMANDS
     @test all(n -> isdefined(SymJ, n), cmds)
     @test all(n -> Base.ispublic(SymJ, n), cmds)
     @test !any(n -> Base.isexported(SymJ, n), cmds)                # still qualified by default
-    @test issubset(cmds, names(SymJ.AllCommands))
-    @test SymJ.AllCommands.dsolve === SymJ.dsolve
-    @test SymJ.AllCommands.PI === SymJ.PI
+    @test issubset(cmds, names(SymJ.All))
+    @test issubset(SymJ._COMMON, cmds)
+    @test issubset(SymJ._COMMON, names(SymJ.Commands))
+    @test !(:with_time_limit in names(SymJ.Commands))               # rarer names: All only
+    @test SymJ.All.dsolve === SymJ.dsolve
+    @test SymJ.Commands.N === SymJ.N
+    @test SymJ.All.PI === SymJ.PI
+    # unexported now, still public
+    @test !Base.isexported(SymJ, :N)
+    @test Base.ispublic(SymJ, :groebner)
+    @test Base.isexported(SymJ, :has)
     # brought into scope by `using`, in a fresh module
     m = Module()
-    Core.eval(m, :(using SymJ, SymJ.AllCommands))
+    Core.eval(m, :(using SymJ, SymJ.Commands))
     @test Core.eval(m, :(rref(Sym[1 2; 2 4]))) == SymJ.rref(Sym[1 2; 2 4])
     @test Core.eval(m, :(@isdefined simplify_trig))
+    @test !Core.eval(m, :(@isdefined with_time_limit))
+    m = Module()
+    Core.eval(m, :(using SymJ, SymJ.All))
+    @test Core.eval(m, :(@isdefined with_time_limit))
+    @test Core.eval(m, :(@isdefined N))
+    m = Module()
+    Core.eval(m, :(using SymJ))
+    @test !Core.eval(m, :(@isdefined N))
     # every documented name is exported, a command, or deliberately internal: a new
     # documented function has to be placed (exported, or added to SymJ._COMMANDS)
     internal = Set([:AbstractSymbolic, :Assumptions, :ConditionSet, :CylindricalSet, :DivisionByZero,
                     :HugeArgumentError, :ImageSet, :Membership, :NumberSet, :ParametricSolution,
                     :Pattern, :Rule, :SolutionSet, :SymFunction, :SymInterval, :SymLDLt, :SymNumber,
                     :SymQR, :SymSeries, :SymSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
-                    :apply_function, :evaluate, :AllCommands, :SymJ, :eval, :include])
+                    :apply_function, :evaluate, :Commands, :All, :SymJ, :eval, :include])
     documented = [n for n in names(SymJ; all = true)
                   if !startswith(string(n), '_') && !occursin('#', string(n)) && isdefined(SymJ, n) &&
                      Base.Docs.hasdoc(SymJ, n)]

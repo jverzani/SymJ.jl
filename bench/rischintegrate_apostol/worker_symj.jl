@@ -1,5 +1,6 @@
 const T_START = time()
 using SymJ
+using SymJ: N
 import RischIntegrate
 import SpecialFunctions, PolyLog          # as in env_risch; loads SymJ's extensions
 const VAR = Dict{Symbol,Any}(v => Sym(v) for v in (:x, :t, :a, :b, :c, :d, :z, :n))

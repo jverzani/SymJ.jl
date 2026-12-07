@@ -2,6 +2,7 @@
 # module of their own (their helpers q, relerr), and F1 on expressions
 module AppellF1Tests
 using SymJ, Test
+using SymJ: N
 
 @testset "appellf1" begin
     @testset "building blocks" begin

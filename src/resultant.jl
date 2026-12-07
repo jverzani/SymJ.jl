@@ -247,7 +247,7 @@ function _res_use_subres(A::Poly, B::Poly, i::Int, m::Int, n::Int)
 end
 
 """
-    resultant(p, q, x; method = :auto)
+    SymJ.resultant(p, q, x; method = :auto)
 
 The resultant of `p` and `q` with respect to `x`: the determinant of their Sylvester
 matrix as polynomials in `x`. It is zero exactly when `p` and `q` have a common root in
@@ -260,9 +260,9 @@ so it eliminates `x` from the system `p = q = 0`.
 subresultant PRS) or `:auto`, which chooses.
 
 ```julia
-resultant(x^2 - 2, x^2 - 3, x)              # 1
-resultant(x^2 + y^2 - 1, x - y, x)          # 2y^2 - 1
-resultant(a*x^2 + b*x + c, 2a*x + b, x)     # -a*(b^2 - 4a*c)
+SymJ.resultant(x^2 - 2, x^2 - 3, x)              # 1
+SymJ.resultant(x^2 + y^2 - 1, x - y, x)          # 2y^2 - 1
+SymJ.resultant(a*x^2 + b*x + c, 2a*x + b, x)     # -a*(b^2 - 4a*c)
 ```
 """
 function resultant(p::Poly{SymNumber}, q::Poly{SymNumber}, x::Sym; method::Symbol = :auto)
@@ -403,15 +403,15 @@ function _float_atoms!(s::Set{Sym}, ex::Sym)
 end
 
 """
-    discriminant(p, x)
+    SymJ.discriminant(p, x)
 
 The discriminant of `p` in `x`, `(-1)^(n(n-1)/2) resultant(p, p', x) / lc(p)` for `p` of
 degree `n ≥ 1` in `x`: the product of `lc(p)^2 (rᵢ - rⱼ)^2` over pairs of roots, zero
 exactly when `p` has a repeated root.
 
 ```julia
-discriminant(a*x^2 + b*x + c, x)    # b^2 - 4a*c
-discriminant(x^3 + p*x + q, x)      # -4p^3 - 27q^2
+SymJ.discriminant(a*x^2 + b*x + c, x)    # b^2 - 4a*c
+SymJ.discriminant(x^3 + p*x + q, x)      # -4p^3 - 27q^2
 ```
 """
 function discriminant(p::Poly, x::Sym; kws...)

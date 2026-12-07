@@ -168,7 +168,7 @@ end
     `(-1)^(1/2)`, which prints as `im` and squares to −1.
   - Rational bases split into numerator and denominator.
 - **Symbolic numbers.** `Sym(2)`, `Sym(1//3)`, `Sym(π)` are the user-facing exact
-  numbers, and `sqrt(Sym(2))` stays exact. `N(ex)` evaluates to `Float64` or
+  numbers, and `sqrt(Sym(2))` stays exact. `SymJ.N(ex)` evaluates to `Float64` or
   `ComplexF64`.
 
 ## Functions
