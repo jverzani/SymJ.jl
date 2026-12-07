@@ -820,6 +820,15 @@ pw, pw(x => -2), diff(pw, x)
 limit(pw, x => 0), limit(pw, x => 1; dir = :-)
 ```
 
+`ifelse` with a symbolic condition is a piecewise function of two pieces,
+resolved when a substitution decides the condition (write the condition
+with `≫` and its kin: `x > 0` compares numbers and returns a `Bool`):
+
+```@example tut
+f = ifelse(x ≫ 0, x, -x)
+f, f(x => -3)
+```
+
 The unit step `SymJ.heaviside` (½ at 0) and the delta `SymJ.dirac` are
 its derivative pair; `SymJ.piecewise(ex)` writes `heaviside`, `sign`,
 `abs`, `max` and `min` as pieces:
