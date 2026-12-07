@@ -49,6 +49,10 @@ factor(sqrt(1 - x^2) + sqrt(1 - x); assume = (x ∈ ℝ,))    # sqrt(1 - x)*(sqr
 
 Without facts symbols are complex, and `√(ab) = √a √b` can fail (x = 2 + i above).
 
+The facts say which values the symbols take, not which numbers the factors may use:
+factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
+`x^2 + 1`, not `(x - im)*(x + im)`. For the roots in ℂ use [`solve`](@ref).
+
 Multivariate inputs are factored through Kronecker substitution, whose cost grows
 with the product of the degrees in each variable; very large inputs throw an
 `ArgumentError` rather than run for a long time.
