@@ -61,4 +61,9 @@ integrals. It counts the answers that check out numerically. The
 has the numbers by area, the times, and each system's answer to each
 problem; see `bench/cas`.
 
-The development was greatly aided by a review of the large issue tracker of the SymPy project.
+For more thorough benchmarking, [casbench.github.io](https://casbench.github.io/)
+has "reproducible, verified and dated benchmarks" of computer algebra systems, Julia
+packages (including [SymJ](https://casbench.github.io/results/systems/symj-jl/)) and
+other systems.
+
+The development of SymJ was greatly aided by a review of the large issue tracker of the SymPy project.
