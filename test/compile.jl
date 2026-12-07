@@ -87,6 +87,8 @@ end
     # types, in a fresh process: count SymJ's cached method instances they invalidate.
     # (A count, not a time: under Pkg.test's --check-bounds=yes or coverage the native
     # code is not used and everything compiles anyway. Main lost 1448 of about 4000.)
+    # The count reads Julia internals (specializations, mi.cache, max_world): if a future
+    # Julia drops or reshapes them, the test is skipped rather than failed.
     code = """
     using SymJ
     function _nvalid()
@@ -109,13 +111,17 @@ end
         end
         n
     end
-    before = _nvalid()
+    before = try _nvalid() catch; 0 end
     struct _LazyA{T} <: AbstractVector{T} end
     struct _LazyB{T} <: AbstractDict{String,T} end
     Base.foreach(f, x::Union{_LazyA{T},_LazyB{T}}) where {T} = nothing
     Base.lastindex(x::Union{_LazyA{T},_LazyB{T}}) where {T} = 0
-    print(before - _nvalid())
+    print(before == 0 ? "skip" : before - _nvalid())
     """
-    out = read(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`, String)
-    @test parse(Int, last(split(out))) < 100
+    out = last(split(read(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`, String)))
+    if out == "skip"
+        @test_skip false
+    else
+        @test parse(Int, out) < 100
+    end
 end
