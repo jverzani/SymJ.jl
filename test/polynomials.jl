@@ -629,6 +629,56 @@ end
     @test_throws ArgumentError factor(x^4 + 1; extension = (s2, im))
 end
 
+@testset "factor over an extension of any degree (the coefficient domain)" begin
+    # K = ℚ(α) by α's minimal polynomial (its coefficients, the constant first); no
+    # notation reaches the degrees above 2 yet, so the domain is built directly
+    @syms ft
+    num(v) = SymNumber[SymNumber(c) for c in v]
+    pol(E, e) = SymJ._kred(E, Poly{SymNumber}(expand(e), E.G))
+    # the multiplicities of e's factors over K, and the factors (their product checked)
+    function fac(E, e)
+        f = pol(E, e)
+        u, fs = SymJ._kfactor_pieces(E, f)
+        back = foldl((r, fm) -> SymJ._kmul(E, r, fm.first^fm.second), fs; init = u)
+        back == f || error("the factors' product is not $e")
+        sort([fm.second for fm in fs]), Set(first.(fs))
+    end
+    # a quadratic by the general arithmetic agrees with the arithmetic by conjugates
+    for d in (-1, 2)
+        Ec = SymJ._Ext([x, y, ft], num([-d, 0, 1]))
+        Eg = SymJ._Ext([x, y, ft], num([-d, 0, 1]); conj = false)
+        @test Ec.conj
+        @test !Eg.conj
+        for e in (x^2 - d * y^2, (x^2 - d)^2 * (x + 1), x^4 - d^2, x^2 + x + 1)
+            @test fac(Ec, e) == fac(Eg, e)
+        end
+        c = pol(Eg, 3 + 2ft)
+        @test SymJ._kmul(Eg, c, SymJ._kinv(Eg, c)) == one(c)
+    end
+    E = SymJ._Ext([x, y, ft], num([-2, 0, 0, 1]))                # ℚ(∛2)
+    c = pol(E, 1 + ft + 3ft^2)
+    @test SymJ._kmul(E, c, SymJ._kinv(E, c)) == one(c)
+    @test fac(E, x^3 - 2)[1] == [1, 1]                           # (x - α)(x² + αx + α²)
+    @test pol(E, x - ft) in fac(E, x^3 - 2)[2]
+    @test fac(E, x^3 - 2y^3)[1] == [1, 1]
+    @test fac(E, x^2 - 2)[1] == [1]
+    @test fac(E, x^6 - 4)[1] == [1, 1, 1, 1]
+    @test fac(E, (x^3 - 2y^3)^2 * (x + 1))[1] == [1, 2, 2]
+    a, b = pol(E, (x + ft * y) * (x^2 - ft)), pol(E, (x + ft * y) * (y + ft^2))
+    @test SymJ._kgcd(E, a, b) == SymJ._knormal(E, pol(E, x + ft * y))
+    @test SymJ._kdivides(E, a, pol(E, 2x + 2ft * y))[1]
+    @test !SymJ._kdivides(E, a, pol(E, x - ft * y))[1]
+    E8 = SymJ._Ext([x, y, ft], num([1, 0, 0, 0, 1]))             # ℚ(ζ₈), ζ⁴ = -1: i and √2 are in it
+    @test fac(E8, x^4 + 1)[1] == [1, 1, 1, 1]
+    @test fac(E8, x^2 + 1)[1] == [1, 1]
+    @test fac(E8, x^2 - 2)[1] == [1, 1]
+    @test fac(E8, x^2 + y^2)[1] == [1, 1]
+    @test fac(E8, x^2 - 3)[1] == [1]
+    Ec = SymJ._Ext([x, y, ft], num([-1, -1, 0, 1]))              # t³ - t - 1
+    @test fac(Ec, x^3 - x - 1)[1] == [1, 1]
+    @test fac(Ec, x^3 - x * y^2 - y^3)[1] == [1, 1]
+end
+
 @testset "RatFun" begin
     R = SymJ.RatFun
     P(e) = Poly(e, x, y)
