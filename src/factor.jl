@@ -53,14 +53,17 @@ The facts say which values the symbols take, not which numbers the factors may u
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
 square root of a rational number, factors over the rationals with that number added.
-When `i` is among the coefficients of `ex`, `extension = im` is the default. A tuple or
-a vector of such numbers is accepted too, `extension = (im,)`; for now it may hold one.
+A tuple or a vector of such numbers is accepted too, `extension = (im,)`; for now it may
+hold one. When `i` or one such square root is among the coefficients of `ex`, it is the
+default; with several of them (`sqrt(2)` and `i`, or `sqrt(2)` and `sqrt(3)`) the
+factoring stays over the rationals, each as a symbol of its own.
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
 factor(x^2 + y^2; extension = im)           # (x - im*y)*(x + im*y)
 factor(x^4 + 1; extension = sqrt(Sym(2)))   # (x^2 + sqrt(2)*x + 1)*(x^2 - sqrt(2)*x + 1)
 factor(x^2 + 2im*x - 1)                     # (x + im)^2: i is a coefficient
+factor(x^2 - 2sqrt(Sym(2))*x + 2)           # (x - sqrt(2))^2: so is sqrt(2)
 factor(x^2 - 2; extension = im)             # x^2 - 2: √2 is not in ℚ(i)
 ```
 
@@ -91,18 +94,48 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
         A = something(_assumptions(assume), Assumptions())
         ex = _split_radicals(_refine(ex, A), A; gcd_method)
     end
-    # over ℚ(α) when asked, and over ℚ(i) when i is among ex's coefficients
+    # over ℚ(α) when asked, or when α (i, or a square root of a rational number) is among
+    # ex's coefficients
     extension = _extension_single(extension)
+    extension === nothing && (extension = _coefficient_extension(ex))
     extension === nothing || return _with_widening(_factor_ext, ex, extension; gcd_method)
-    _has_im_coefficient(ex) && return _with_widening(_factor_ext, ex, IM; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)
 end
-# i among the atoms of ex as a polynomial (not inside a function's argument)
-function _has_im_coefficient(ex::Sym)
-    has(ex, IM) || return false
+# the one α with α² rational (i, √2, …) among the atoms of ex as a polynomial (not inside
+# a function's argument); nothing when there is none, or more than one (ℚ(√2, i) is not
+# factored over: such an expression is factored over the rationals, the roots as symbols)
+function _coefficient_extension(ex::Sym)
+    _has_quadratic_number(ex) || return nothing
     n, d = numer_denom(ex)
     atoms = Set{Sym}()
-    _poly_atoms!(atoms, n) && _poly_atoms!(atoms, d) && IM in atoms
+    (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) || return nothing
+    α = nothing
+    for a in atoms
+        _is_quadratic_number(a) || continue
+        α === nothing || return nothing
+        α = a
+    end
+    α
+end
+_is_quadratic_number(a::Sym) = a.kind == POW && a.args[1].kind == NUMBER && a.args[2].kind == NUMBER &&
+    (d = a^2; d.kind == NUMBER && isexact(d.num))
+# (a quick look first: most expressions have no power of a number; a product holds its
+# factors' bases and exponents apart)
+function _has_quadratic_number(ex::Sym)
+    if ex.kind == POW
+        ex.args[1].kind == NUMBER && ex.args[2].kind == NUMBER && return true
+    elseif ex.kind == MUL
+        for i in eachindex(ex.exps)
+            ex.args[i].kind == NUMBER && ex.exps[i].kind == NUMBER && return true
+        end
+    end
+    for a in ex.args
+        _has_quadratic_number(a) && return true
+    end
+    for a in ex.exps
+        _has_quadratic_number(a) && return true
+    end
+    false
 end
 
 # u^r (r a non-integer rational) with u a product, factored first, as Π fᵢ^r where valid

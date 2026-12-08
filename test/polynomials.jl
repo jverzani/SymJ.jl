@@ -605,6 +605,22 @@ end
     @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
     @test_throws ArgumentError factor(x^2 + 1; extension = 2)
     @test factor(Sym(0); extension = im) == 0
+    # a square root among the coefficients is the default extension, as i is
+    @test factor(x^2 - 2s2 * x + 2) == (x - s2)^2
+    @test factor(x^2 - s2 * x - 4) == (x + s2) * (x - 2s2)
+    @test factor(x^2 + s2 * x * y - 4y^2) == (x - s2 * y) * (x + 2s2 * y)
+    @test factor(expand((x - s2)^2) / (x^2 - 2s2 * x * y + 2y^2)) == (x - s2)^2 / (x - s2 * y)^2
+    @test factor(x^2 - 2) == x^2 - 2                       # (no √2 in the coefficients)
+    @test factor(sin(s2 * x)^2 - 1) == (sin(s2 * x) + 1) * (sin(s2 * x) - 1)
+    @test factor(2x^2 - s2) == 2x^2 - s2                   # (irreducible over ℚ(√2))
+    # two of them: over the rationals, each a symbol
+    s3 = sqrt(Sym(3))
+    @test factor(expand((x - s2) * (x - s3))) == (x - s2) * (x - s3)
+    @test factor(expand((x - s2) * (x - IM))) == (x - s2) * (x - IM)
+    @test factor(x^2 - 2s2 * x + 2 + s3 * y) == x^2 - 2s2 * x + 2 + s3 * y
+    @test SymJ._coefficient_extension(x^2 + s2 * x) == s2
+    @test SymJ._coefficient_extension(x^2 + s2 * x + IM) === nothing
+    @test SymJ._coefficient_extension(x^2 + Sym(2)^(Sym(1) // 3) * x) === nothing
     # a tuple or a vector of the numbers: one for now
     @test factor(x^2 + 1; extension = (im,)) == (x + IM) * (x - IM)
     @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
