@@ -264,6 +264,16 @@ function _kfactor(E::_Ext, f::Poly)
 end
 
 # α for factor's `extension`: i or √d (d rational, not a square), as (α::Sym, d)
+# extension = (α,) or [α] is extension = α, and an empty list is no extension (nothing);
+# several numbers (ℚ(√2, i)) are the same notation, not yet factored over
+function _extension_single(ext)
+    ext isa Union{Tuple,AbstractVector} || return ext
+    es = unique!(Any[e isa Complex && e == im ? IM : e for e in ext])
+    isempty(es) && return nothing
+    length(es) == 1 && return es[1]
+    throw(ArgumentError("factor: an extension by several numbers, $(join(es, ", ")), is not yet supported: one of im or a square root of a rational number"))
+end
+
 function _extension_of(ext)
     α = ext isa Complex && ext == im ? IM : ext isa Sym ? ext : nothing
     α === nothing && throw(ArgumentError("factor: extension must be im or a square root of a rational number, sqrt(Sym(2))"))

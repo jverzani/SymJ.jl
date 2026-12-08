@@ -53,7 +53,8 @@ The facts say which values the symbols take, not which numbers the factors may u
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
 square root of a rational number, factors over the rationals with that number added.
-When `i` is among the coefficients of `ex`, `extension = im` is the default.
+When `i` is among the coefficients of `ex`, `extension = im` is the default. A tuple or
+a vector of such numbers is accepted too, `extension = (im,)`; for now it may hold one.
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
@@ -91,6 +92,7 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
         ex = _split_radicals(_refine(ex, A), A; gcd_method)
     end
     # over ℚ(α) when asked, and over ℚ(i) when i is among ex's coefficients
+    extension = _extension_single(extension)
     extension === nothing || return _with_widening(_factor_ext, ex, extension; gcd_method)
     _has_im_coefficient(ex) && return _with_widening(_factor_ext, ex, IM; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)

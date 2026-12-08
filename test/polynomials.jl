@@ -602,6 +602,12 @@ end
     @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
     @test_throws ArgumentError factor(x^2 + 1; extension = 2)
     @test factor(Sym(0); extension = im) == 0
+    # a tuple or a vector of the numbers: one for now
+    @test factor(x^2 + 1; extension = (im,)) == (x + IM) * (x - IM)
+    @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
+    @test factor(x^2 + 1; extension = (im, IM)) == (x + IM) * (x - IM)
+    @test factor(x^2 + 1; extension = ()) == x^2 + 1
+    @test_throws ArgumentError factor(x^4 + 1; extension = (s2, im))
 end
 
 @testset "RatFun" begin
