@@ -112,7 +112,7 @@ function _replace_atoms(ex::Sym, D::Dict{Sym,Sym})::Sym
 end
 
 """
-    cancel(ex; gcd_method = :auto, maxtime = nothing)
+    cancel(ex; gcd_method = :auto, maxtime = nothing, extension = nothing)
 
 Write `ex` as `p/q` with `p` and `q` expanded polynomials that have no common factor.
 `q` has a positive leading coefficient and the integer content is shared out, so a
@@ -132,16 +132,25 @@ Expressions with floating point coefficients are returned unchanged.
 unchanged (nothing cancelled, always a correct answer). See [`SymJ.with_time_limit`](@ref)
 for a limit on a larger computation.
 
+`extension` names numbers the common factor may use, as for [`factor`](@ref): `im`, a
+root of a rational number, or a tuple of them. The common factor is then found over the
+rationals with those numbers added, and the denominator's leading coefficient is made
+rational.
+
 ```julia
 cancel((x^2 - 1)/(x + 1))                  # x - 1
 cancel(1/x + 1/x^2)                        # (x + 1)/x^2
 cancel((sin(x)^2 - 1)/(sin(x) + 1))        # sin(x) - 1
+cancel((x^2 + 1)/(x^3 + im); extension = im)                 # (x + im)/(x^2 + im*x - 1)
+cancel((x^3 - 2)/(x^2 - 2^(2//3)); extension = Sym(2)^(1//3))
 ```
 """
-function cancel(ex::Sym; gcd_method::Symbol = :auto, maxtime = nothing)::Sym
-    maxtime === nothing && return _with_widening(_cancel, ex; gcd_method)
+function cancel(ex::Sym; gcd_method::Symbol = :auto, maxtime = nothing, extension = nothing)::Sym
+    exts = _extension_list(extension)
+    run() = exts === nothing ? _with_widening(_cancel, ex; gcd_method) : _with_widening(_cancel_ext, ex, exts; gcd_method)
+    maxtime === nothing && return run()
     try
-        with_time_limit(() -> _with_widening(_cancel, ex; gcd_method), maxtime)
+        with_time_limit(run, maxtime)
     catch err
         err isa TimeLimitExceeded || rethrow()
         ex
@@ -194,7 +203,7 @@ function _cancel(ex::Sym; gcd_method::Symbol = :auto)::Sym
     end
     Sym(P) / Sym(Q)
 end
-cancel(x::Number; gcd_method::Symbol = :auto, maxtime = nothing) = Sym(x)
+cancel(x::Number; gcd_method::Symbol = :auto, maxtime = nothing, extension = nothing) = Sym(x)
 
 """
     SymJ.together(ex)

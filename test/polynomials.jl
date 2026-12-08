@@ -700,6 +700,42 @@ end
     @test_throws ArgumentError factor(x^2 + 1; extension = (s2, x))
 end
 
+@testset "gcd and cancel over an extension" begin
+    s2, s3, c2 = sqrt(Sym(2)), sqrt(Sym(3)), Sym(2)^(Sym(1) // 3)
+    @test gcd(x^2 + 1, x^3 + IM; extension = im) == x - IM
+    @test gcd(x^2 - 2, x^2 - 2s2 * x + 2; extension = s2) == x - s2
+    @test gcd(x^2 + y^2, x^3 + IM * y^3; extension = im) == x - IM * y
+    @test gcd(x^3 - 2, x^2 - c2^2; extension = c2) == x - c2
+    @test gcd(x^4 - 10x^2 + 1, x^2 - 2s2 * x - 1; extension = (s2, s3)) == x^2 - 2s2 * x - 1
+    @test gcd(x^2 - 2, x^2 - 3; extension = (s2, s3)) == 1
+    @test gcd(x^2 - 2, x^2 - 2s2 * x + 2; extension = im) == 1          # (√2 a symbol there)
+    @test gcd(Sym(0), x^2 + 1; extension = im) == x^2 + 1
+    @test gcd(2x^2 + 2, 4x - 4IM; extension = im) == x - IM              # primitive
+    @test gcd(sin(x)^2 + 1, sin(x) + IM; extension = im) == sin(x) + IM
+    @test gcd(x^2 + 1, x^3 + IM, x - IM; extension = im) == x - IM       # three arguments
+    @test gcd(x^2 - 1, x - 1) == x - 1                                   # unchanged
+    @test_throws ArgumentError gcd(x^2 + 1, x; extension = x)
+    @test_throws SymJ.TimeLimitExceeded gcd(x^2 + 1, x^3 + IM; extension = im, maxtime = 0)
+
+    @test cancel((x^2 + 1) / (x^3 + IM); extension = im) == (x + IM) / (x^2 + IM * x - 1)
+    @test cancel((x^2 + 1) / (x - IM); extension = im) == x + IM
+    @test cancel((x^3 - 2) / (x^2 - c2^2); extension = c2) == (x^2 + c2 * x + c2^2) / (x + c2)
+    @test cancel((x^2 - 2) / (x^2 - 2s2 * x + 2); extension = s2) == (x + s2) / (x - s2)
+    @test cancel((x^4 - 10x^2 + 1) / (x^2 - 2s2 * x - 1); extension = (s2, s3)) == x^2 + 2s2 * x - 1
+    @test cancel((x^2 + y^2) / (2x + 2IM * y); extension = im) == x / 2 - IM * y / 2
+    @test cancel(1 / (x * IM + 1) + 1 / (x - IM); extension = im) == (1 - IM) / (x - IM)
+    # the denominator's leading coefficient made rational
+    @test cancel((x^2 + 1) / (IM * x^2 + 3x - 2IM); extension = im) == (1 - IM * x) / (x - 2IM)
+    # the integer content shared out
+    @test cancel((x^2 / 2 + 1) / (3x^2 + 6IM * x - 3); extension = im) == (x^2 + 2) / (6x^2 + 12IM * x - 6)
+    @test cancel((x^2 - 1) / (x + 1); extension = im) == x - 1
+    @test cancel((x^2 + 1) / (x^2 + 4); extension = im) == (x^2 + 1) / (x^2 + 4)
+    @test cancel(Sym(0); extension = im) == 0
+    @test cancel(3; extension = im) == 3
+    @test cancel((x^2 + 1) / (x^3 + IM)) == (x^2 + 1) / (x^3 + IM)      # not asked for
+    @test cancel((x^2 + 1) / (x^3 + IM); extension = im, maxtime = 0) == (x^2 + 1) / (x^3 + IM)
+end
+
 @testset "factor over an extension of any degree (the coefficient domain)" begin
     # K = ℚ(α) by α's minimal polynomial (its coefficients, the constant first); no
     # notation reaches the degrees above 2 yet, so the domain is built directly
