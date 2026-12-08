@@ -59,7 +59,7 @@ The development of SymJ was greatly aided by a review of the large issue tracker
 SymJ works on Julia 1.12 and later, but the experience differs by version. Times are rough, from one machine:
 
 | Julia version           | Load time | Precompile time | REPL Ctrl-R freeze |
-|:------------------------|:----------|:----------------|:-------------------|
+|:------------------------|----------:|----------------:|:-------------------|
 | 1.12                    | ~1 s      | ~10 min         | no                 |
 | 1.13.0 – 1.13.4         | 3–5 s     | ~4 min          | yes, see below     |
 | 1.13.5 (expected)       | 3–5 s     | ~4 min          | fixed              |
