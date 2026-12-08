@@ -553,6 +553,53 @@ end
     @test_throws ArgumentError apart(x / y)                         # two symbols: give x
 end
 
+@testset "Poly in a power of a symbol" begin
+    @syms pf pg
+    u = pg^2 * x^4 + 2pf * pg * x^2 + pf^2
+    P = Poly(u, x^2)                                   # (an error: x^4 a coefficient depending on x^2; SymJOSR)
+    @test degree(P) == 2
+    @test coefficients(P) == [pg^2, 2pf * pg, pf^2]
+    @test exponent_vectors(P) == [[2], [1], [0]]
+    @test Sym(P) == u
+    @test gens(P) == [x^2]
+    @test P * P == Poly(expand(u^2), x^2)
+    @test coefficients(Poly{Sym}(u, x^2)) == [pg^2, 2pf * pg, pf^2]
+    @test coefficients(Poly(x^6 + 3x^3 + 1, x^3)) == [1, 3, 1]
+    @test exponent_vectors(Poly(x^4 * y^2 + x^2 + y^4, x^2, y^2)) == [[2, 1], [1, 0], [0, 2]]
+    @test exponent_vectors(Poly(x^4 * y + x^2, x^2, y)) == [[2, 1], [1, 0]]
+    @test degree(Poly((x^2 + 1)^3, x^2)) == 3
+    @test degree(Poly(x * (x^3 + x), x^2)) == 2        # (a polynomial in x^2 once expanded)
+    @test degree(Poly(sin(x)^4 + 1, sin(x)^2)) == 2
+    @test degree(Poly(Sym(5), x^2)) == 0
+    @test degree(Poly(x^2 + 1, x^2)) == 1
+    @test_throws ArgumentError Poly(x^3 + x^2, x^2)    # x^3 is no power of x^2
+    @test_throws ArgumentError Poly(x^4 + sin(x), x^2)
+    @test_throws ArgumentError Poly{Sym}(x^3 + x^2, x^2)
+end
+
+@testset "ispolynomial" begin
+    @syms pa pb pf()
+    # the answer of the Poly constructor, without its error
+    viaPoly(e, gs...) = try Poly(e, gs...); true catch err; err isa ArgumentError || rethrow(); false end
+    yes = [(pa * x^2 + sin(pa), (x,)), (pa * x^4 + pb * x^2 + 1, (x^2,)), (x * (x^3 + x), (x^2,)), ((x + 1)^2 - 2x, (x^2,)),
+           (sin(x)^2 + pa, (sin(x),)), (x^2 * y + y^3, (x, y)),
+           (x^2 * y + y^3, (x,)), (2^(2x) + 2^x, (2^x,)), (exp(2x) + 1, (exp(x),)), (Sym(3), (x,)), (x, (x,)),
+           ((x + pa)^3 / (pa + 1), (x,)), (x^2 + IM * x, (x,)), (sin(x)^4 + 1, (sin(x)^2,)), (x^4 * y^2 + y^4, (x^2, y^2)),
+           (pa * pf(x)^2 + pf(x), (pf(x),)), (x^6, (x^3,))]
+    no = [(x^2 + sin(x), (x,)), (x^3 + x^2, (x^2,)), (x + 1 / x, (x,)), (x + 1 / x, (1 / x,)), (sqrt(x) + x, (x,)),
+          (sin(x)^2 + x, (sin(x),)), (x^y, (x,)), (exp(2x) + x, (exp(x),)), ((x + pa)^3 / (x + 1), (x,)), (sin(x)^3 + 1, (sin(x)^2,)),
+          (x^4 * y^3 + y^4, (x^2, y^2)), (pf(x)^2 + x * pf(x), (pf(x),)), (abs(x) + x, (x,)), (x^-2, (x^2,)),
+          # (1/x and sqrt(x) are taken as they are: their other powers are not powers of them)
+          (1 / x^2 + 1 / x, (1 / x,)), (sqrt(x) + x, (sqrt(x),))]
+    @test all(c -> SymJ.ispolynomial(c[1], c[2]...), yes)
+    @test !any(c -> SymJ.ispolynomial(c[1], c[2]...), no)
+    @test all(c -> viaPoly(c[1], c[2]...), yes)
+    @test !any(c -> viaPoly(c[1], c[2]...), no)
+    @test SymJ.ispolynomial(3, x)
+    @test !SymJ.ispolynomial(x^2, Sym(2))
+    @test_throws ArgumentError SymJ.ispolynomial(x^2)
+end
+
 @testset "factor over a quadratic extension" begin
     s2 = sqrt(Sym(2))
     back(r, e) = iszero(expand(r - e))
