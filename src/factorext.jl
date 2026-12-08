@@ -446,8 +446,6 @@ function _kfactor(E::_Ext, f::Poly)
     _kmul(E, L, cur), facs
 end
 
-# α for factor's `extension`: i or √d (d rational, not a square), as α::Sym and its
-# minimal polynomial's coefficients, the constant first
 # extension = (α,) or [α] is extension = α, and an empty list is no extension (nothing);
 # several numbers (ℚ(√2, i)) are the same notation, not yet factored over
 function _extension_single(ext)
@@ -455,16 +453,58 @@ function _extension_single(ext)
     es = unique!(Any[e isa Complex && e == im ? IM : e for e in ext])
     isempty(es) && return nothing
     length(es) == 1 && return es[1]
-    throw(ArgumentError("factor: an extension by several numbers, $(join(es, ", ")), is not yet supported: one of im or a square root of a rational number"))
+    throw(ArgumentError("factor: an extension by several numbers, $(join(es, ", ")), is not yet supported: one of im or a root of a rational number"))
 end
 
+# q^r, q and r rational and r not an integer: i, √2, 2^(1/3), (-1)^(1/4), …
+_is_radical_number(a::Sym) = a.kind == POW && a.args[1].kind == NUMBER && a.args[2].kind == NUMBER &&
+    isexact(a.args[1].num) && isexact(a.args[2].num)
+
+# a/b when it is rational, for roots of rational numbers a and b (4^(1/3)/2^(2/3) = 1,
+# which the quotient as an expression does not show): the numerical ratio names the
+# rational number, and equal rational powers of a and r b confirm it
+function _rational_ratio(a::Sym, b::Sym)
+    q = a / b
+    q.kind == NUMBER && return isexact(q.num) ? q : nothing
+    v = N(a) / N(b)
+    (isfinite(v) && abs(imag(v)) <= 1e-10 * abs(v)) || return nothing
+    r = rationalize(Int, real(v); tol = 1e-12 * abs(v))
+    abs(denominator(r)) < 10^6 || return nothing
+    L = lcm(Int[Int(_denominator(e.num)) for e in _radical_exponents(a)]..., Int[Int(_denominator(e.num)) for e in _radical_exponents(b)]...)
+    rs = Sym(SymNumber(r))
+    u, w = a^L, (rs * b)^L
+    u.kind == NUMBER && w.kind == NUMBER && u.num == w.num ? rs : nothing
+end
+# the exponents of the roots of numbers in a product of them
+_radical_exponents(a::Sym) = a.kind == POW ? Sym[a.args[2]] : a.kind == MUL ? a.exps : Sym[]
+
+# α for factor's `extension`: i or a root of a rational number, as α::Sym and its minimal
+# polynomial's coefficients, the constant first. With αⁿ = c rational, the minimal
+# polynomial is the factor of tⁿ - c over ℚ that vanishes at α (t² - t + 1 for
+# (-1)^(1/3), a factor of t³ + 1).
 function _extension_of(ext)
     α = ext isa Complex && ext == im ? IM : ext isa Sym ? ext : nothing
-    α === nothing && throw(ArgumentError("factor: extension must be im or a square root of a rational number, sqrt(Sym(2))"))
-    d = α^2
-    (d.kind == NUMBER && isexact(d.num) && α.kind != NUMBER) ||
-        throw(ArgumentError("factor: extension must be im or a square root of a rational number, not $α"))
-    α, SymNumber[-d.num, N0, N1]
+    α === nothing && throw(ArgumentError("factor: extension must be im or a root of a rational number, sqrt(Sym(2)) or Sym(2)^(1//3)"))
+    # (2*sqrt(2), as sqrt(Sym(8)) is stored: the same field as sqrt(2); and a product of
+    # roots, im*sqrt(3) for sqrt(Sym(-3)))
+    α.kind == MUL && all(i -> _is_radical_number(α.args[i]^α.exps[i]), eachindex(α.args)) && (α = α / Sym(α.num))
+    es = _radical_exponents(α)
+    ((α.kind == MUL || _is_radical_number(α)) && !isempty(es) && all(e -> e.kind == NUMBER && isexact(e.num), es)) ||
+        throw(ArgumentError("factor: extension must be im or a root of a rational number, not $ext"))
+    n = lcm(Int[Int(_denominator(e.num)) for e in es])
+    # (2^(2/3) gives the field of 2^(1/3), its factors written with that)
+    α.kind == POW && (α = α.args[1]^Sym(SymNumber(1 // n)))
+    c = α^n
+    (c.kind == NUMBER && isexact(c.num)) ||
+        throw(ArgumentError("factor: extension must be im or a root of a rational number, not $ext"))
+    tt = Sym(:_fxt)
+    _, fs = _factor_poly(_integer_scaled(Poly{SymNumber}(tt^n - c, Sym[tt])))
+    f = length(fs) == 1 ? fs[1].first : argmin(g -> abs(N(subs(Sym(g), tt => α))), first.(fs))
+    m = zeros(SymNumber, degree(f) + 1)
+    for (mo, q) in zip(f.monos, f.coefs)
+        m[_exponent(mo, f.layout, 1, 1)+1] = q
+    end
+    α, SymNumber[q / m[end] for q in m], n
 end
 
 # ex factored over ℚ(α): its numerator and denominator, the atoms other than α as
@@ -491,20 +531,32 @@ function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
 end
 
 function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
-    α, m = _extension_of(ext)
+    α, m, nr = _extension_of(ext)
     iszero(ex) && return ZERO
     n, dn = numer_denom(_cancel(ex; gcd_method))
     iszero(n) && return ZERO
     atoms = Set{Sym}()
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, dn)) || return ex
-    delete!(atoms, α)
+    # the atoms in K: rational multiples of powers of α (2^(2/3) for α = 2^(1/3)) are
+    # their polynomial in t; another root of a number stays a symbol of its own
+    t = Sym(:_fxt)
+    D = Dict{Sym,Sym}()
+    for a in atoms
+        _is_radical_number(a) || continue
+        for k in 1:(nr-1)
+            r = _rational_ratio(a, α^k)
+            if r !== nothing
+                D[a] = r * t^k
+                break
+            end
+        end
+    end
+    for a in keys(D); delete!(atoms, a); end
     # (the leading variable the one printed first, x + im*y; not _lt's order, which is by
     # hash and differs between Julia versions, and here the factors depend on it)
     as = _display_sort(collect(atoms))
     ys = Sym[Sym(Symbol("_fx", k)) for k in eachindex(as)]
-    t = Sym(:_fxt)
-    D = Dict{Sym,Sym}(a => y for (a, y) in zip(as, ys))
-    D[α] = t
+    for (a, y) in zip(as, ys); D[a] = y; end
     E = _Ext(Sym[ys; t], m)
     topoly(e) = _kred(E, Poly{SymNumber}(_replace_atoms(e, D), E.G))
     un, fn = _kfactor_pieces(E, topoly(n); gcd_method)
