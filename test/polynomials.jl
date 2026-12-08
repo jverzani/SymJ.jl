@@ -666,12 +666,38 @@ end
     # a product of roots, as (-4)^(1/4) is stored: 1 + i
     @test N(subs(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)), x => Sym(7) // 10)) ≈ 0.7^4 + 4
     @test length(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)).args) == 4
-    # a tuple or a vector of the numbers: one for now
+    # a tuple or a vector of the numbers: the field of them all (a primitive element)
     @test factor(x^2 + 1; extension = (im,)) == (x + IM) * (x - IM)
     @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
     @test factor(x^2 + 1; extension = (im, IM)) == (x + IM) * (x - IM)
     @test factor(x^2 + 1; extension = ()) == x^2 + 1
-    @test_throws ArgumentError factor(x^4 + 1; extension = (s2, im))
+    @test factor((x^2 - 2) * (x^2 + 1); extension = (s2, im)) == (x + IM) * (x - IM) * (x + s2) * (x - s2)
+    @test factor(x^4 - 2x^2 + 9; extension = (s2, im)) == (x + IM + s2) * (x + IM - s2) * (x - IM + s2) * (x - IM - s2)
+    @test factor(x^4 - 10x^2 + 1; extension = (s2, s3)) == (x + s2 + s3) * (x + s2 - s3) * (x - s2 + s3) * (x - s2 - s3)
+    @test factor(x^4 - 10x^2 + 1; extension = [s3, s2]) == (x + s2 + s3) * (x + s2 - s3) * (x - s2 + s3) * (x - s2 - s3)
+    @test factor(x^2 - 6; extension = (s2, s3)) == (x + s2 * s3) * (x - s2 * s3)
+    @test factor(x^2 - 2s2 * x * y + 2y^2 - 3; extension = (s2, s3)) == (x - s2 * y + s3) * (x - s2 * y - s3)
+    @test factor(expand((x - s2 * y + IM) * (x + s2 * IM * y - 1)); extension = (s2, im)) == (x - s2 * y + IM) * (x + s2 * IM * y - 1)
+    @test factor(expand((x - s2 * y + IM) * (x + s2 * IM * y - 1))) == expand((x - s2 * y + IM) * (x + s2 * IM * y - 1))   # (not asked for)
+    r8 = factor(x^4 + 1; extension = (s2, im))                               # the eighth roots of unity
+    @test length(r8.args) == 4
+    @test N(subs(r8, x => Sym(7) // 10)) ≈ 0.7^4 + 1
+    # the splitting field of x³ - 2, and a number already in the field
+    r3 = factor(x^3 - 2; extension = (c2, w3))
+    @test count(a -> SymJ._hassymbol(a), r3.args) == 3
+    @test N(subs(r3, x => Sym(7) // 10)) ≈ 0.7^3 - 2
+    @test factor(x^2 - 2; extension = (r4, s2)) == (x + s2) * (x - s2)
+    @test factor(x^4 - 2; extension = (r4, im)) == (x + r4) * (x - r4) * (x + IM * r4) * (x - IM * r4)
+    # three square roots: degree 8
+    s5 = sqrt(Sym(5))
+    r5 = factor(x^8 - 40x^6 + 352x^4 - 960x^2 + 576; extension = (s2, s3, s5))
+    @test length(r5.args) == 8
+    @test x + s2 + s3 + s5 in r5.args
+    F = SymJ._field_of(Any[s2, IM])
+    @test length(F.m) == 5
+    @test length(F.basis) == 4
+    @test SymJ._field_of(Any[r4, s2]).m == SymJ._field_of(Any[r4]).m          # √2 is in ℚ(2^(1/4))
+    @test_throws ArgumentError factor(x^2 + 1; extension = (s2, x))
 end
 
 @testset "factor over an extension of any degree (the coefficient domain)" begin
