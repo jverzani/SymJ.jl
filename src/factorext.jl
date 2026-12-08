@@ -1,34 +1,125 @@
-# Factoring over a quadratic extension of the rationals, K = ℚ(α) with α² = d rational:
-# ℚ(i), ℚ(√2), ... (factor's `extension` keyword).
+# Factoring over an algebraic extension of the rationals, K = ℚ(α) with α a root of a
+# monic irreducible m(t) over ℚ: ℚ(i), ℚ(√2), ... (factor's `extension` keyword). _Ext is
+# the coefficient domain: the generators, m, and K's arithmetic on polynomials.
 #
 # A polynomial over K is an ordinary Poly{SymNumber} whose last generator t stands for α,
-# kept of degree at most 1 in t (reduced by t² = d). With a + bt ↦ a - bt for the
-# conjugate, the norm N(p) = p p̄ is free of t, and dividing by c is multiplying by c̄ and
-# dividing by N(c) over ℚ: so K[X] needs only the arithmetic of rational polynomials.
+# kept of degree less than deg m in t (reduced by m). So K[X] needs only the arithmetic
+# of rational polynomials, and the fast gcd and factoring over ℚ are at hand.
+#
+# For a quadratic m = t² - d (`conj`), a + bt ↦ a - bt is the conjugate, the norm
+# N(p) = p p̄ is free of t, and dividing by c is multiplying by c̄ and dividing by N(c)
+# over ℚ. In general the inverse of an element of K is a linear system over ℚ, a
+# polynomial is divided by one with leading coefficient 1 term by term, and the norm is
+# the resultant in t with m.
 #
 # Factoring is Trager's method. For squarefree f, the variables are shifted, x_k → x_k -
 # s k α, until the norm g of the shifted f is squarefree over ℚ. Then g's irreducible
 # factors over ℚ (the existing factor) are the norms of f's irreducible factors over K,
 # and each of those is the gcd over K of the shifted f with a factor of g, shifted back.
-# The gcd over K is computed from its images modulo primes (_kgcd_modular).
+# The gcd over K is computed from its images modulo primes for a quadratic m
+# (_kgcd_modular), and by a remainder sequence otherwise.
 
 struct _Ext
     G::Vector{Sym}             # the generators: x_1, …, x_n, t
     ti::Int                    # t's index (the last)
     t::Poly{SymNumber}
-    T::Poly{SymNumber}         # t² - d
+    T::Poly{SymNumber}         # m(t), monic
+    n::Int                     # its degree
+    conj::Bool                 # m = t² - d, and the arithmetic by conjugates
 end
-_Ext(G::Vector{Sym}, d::SymNumber) = _Ext(G, length(G), Poly{SymNumber}(G[end], G), Poly{SymNumber}(G[end]^2 - Sym(d), G))
+# m by its coefficients, the constant first, the last 1 (conj = false: the general
+# arithmetic for a quadratic too, as the tests compare)
+function _Ext(G::Vector{Sym}, m::Vector{SymNumber}; conj::Bool = length(m) == 3 && iszero(m[2]))
+    t = G[end]
+    T = Poly{SymNumber}(sum(Sym(m[k]) * t^(k - 1) for k in eachindex(m)), G)
+    _Ext(G, length(G), Poly{SymNumber}(t, G), T, length(m) - 1, conj)
+end
+_Ext(G::Vector{Sym}, d::SymNumber) = _Ext(G, SymNumber[-d, N0, N1])
 
 _kred(E::_Ext, p::Poly) = iszero(p) ? p : divrem(p, E.T)[2]
 _kmul(E::_Ext, a::Poly, b::Poly) = _kred(E, a * b)
 _kconj(E::_Ext, a::Poly) = a - Poly{SymNumber}(Sym(2), E.G) * E.t * diff(a, E.G[E.ti])
-_knorm(E::_Ext, a::Poly) = _kmul(E, a, _kconj(E, a))
-_kdiv(E::_Ext, a::Poly, c::Poly) = divexact(_kmul(E, a, _kconj(E, c)), _knorm(E, c))
+# the norm, up to sign: free of t
+_knorm(E::_Ext, a::Poly) = E.conj ? _kmul(E, a, _kconj(E, a)) : _resultant_poly(a, E.T, E.G[E.ti])
+function _kdiv(E::_Ext, a::Poly, c::Poly)
+    E.conj && return divexact(_kmul(E, a, _kconj(E, c)), _knorm(E, c))
+    _kisconst(E, c) && return _kmul(E, a, _kinv(E, c))
+    ok, q = _kdivides(E, a, c)
+    ok || throw(ArgumentError("division is not exact"))
+    q
+end
 # a = c q in K[X]? (ok, q)
-_kdivides(E::_Ext, a::Poly, c::Poly) = divides(_kmul(E, a, _kconj(E, c)), _knorm(E, c))
+function _kdivides(E::_Ext, a::Poly, c::Poly)
+    E.conj && return divides(_kmul(E, a, _kconj(E, c)), _knorm(E, c))
+    _kisconst(E, c) && return true, _kmul(E, a, _kinv(E, c))
+    li = _kinv(E, _klead(E, c))
+    ok, q = _kdivides_monic(E, a, _kmul(E, c, li))
+    ok, ok ? _kmul(E, q, li) : q
+end
 # no x_k in p: an element of K
 _kisconst(E::_Ext, p::Poly) = all(i -> _deg_in_all(p, i) == 0, 1:(E.ti-1))
+
+# an element of K (no x_k, reduced) as its n rational coordinates on 1, t, …, t^(n-1)
+function _kvec(E::_Ext, c::Poly)
+    v = zeros(Rational{BigInt}, E.n)
+    for (m, q) in zip(c.monos, c.coefs)
+        v[_exponent(m, c.layout, length(c.gens), E.ti)+1] = _numerator(q) // _denominator(q)
+    end
+    v
+end
+# 1/c for c ≠ 0 in K: c y = 1 as a linear system in y's coordinates (the columns of the
+# matrix are c, c t, …, c t^(n-1)), by elimination over ℚ
+function _kinv(E::_Ext, c::Poly)
+    n = E.n
+    M = Matrix{Rational{BigInt}}(undef, n, n + 1)
+    ct = c
+    for j in 1:n
+        M[:, j] = _kvec(E, ct)
+        ct = _kmul(E, ct, E.t)
+    end
+    M[:, n+1] .= 0
+    M[1, n+1] = 1
+    for j in 1:n
+        k = findfirst(i -> !iszero(M[i, j]), j:n)
+        k === nothing && throw(DivideError())
+        k += j - 1
+        k == j || (M[[j, k], :] = M[[k, j], :])
+        M[j, :] ./= M[j, j]
+        for i in 1:n
+            (i == j || iszero(M[i, j])) && continue
+            M[i, :] .-= M[i, j] .* M[j, :]
+        end
+    end
+    t = E.G[E.ti]
+    Poly{SymNumber}(sum(Sym(SymNumber(M[k, n+1])) * t^(k - 1) for k in 1:n), E.G)
+end
+
+# the terms of p with its leading monomial in the x_k: L(t) x^e (they come first, t
+# being the last generator), and e
+function _kleadterm(E::_Ext, p::Poly{C}) where {C}
+    n = length(p.gens)
+    clear = ~(eltype(p.monos)(_fieldmask(p.layout, E.ti)) << _shift(p.layout, n, E.ti))
+    k = 1
+    while k < length(p.monos) && p.monos[k+1] & clear == p.monos[1] & clear
+        k += 1
+    end
+    Poly{C}(p.gens, p.layout, p.monos[1:k], p.coefs[1:k]), [_exponent(p.monos[1], p.layout, n, i) for i in 1:(E.ti-1)]
+end
+# a = c q for c with leading coefficient 1: the division of polynomials in the x_k, K's
+# arithmetic on the coefficients. (ok, q)
+function _kdivides_monic(E::_Ext, a::Poly, c::Poly)
+    lc, ec = _kleadterm(E, c)
+    q, r = zero(a), a
+    while !iszero(r)
+        _check_deadline()
+        lr, er = _kleadterm(E, r)
+        all(er .>= ec) || return false, q
+        u = divexact(lr, lc)
+        q += u
+        r -= _kmul(E, u, c)
+    end
+    true, q
+end
 
 # the coefficient in K of p's leading monomial in the x_k (lex)
 function _klead(E::_Ext, p::Poly)
@@ -74,7 +165,7 @@ function _kgcd(E::_Ext, a::Poly, b::Poly)
     iszero(a) && return _knormal(E, b)
     iszero(b) && return _knormal(E, a)
     (_kisconst(E, a) || _kisconst(E, b)) && return one(a)
-    g = _kgcd_modular(E, a, b)
+    g = E.conj ? _kgcd_modular(E, a, b) : nothing
     g === nothing ? _kgcd_prs(E, a, b) : g
 end
 
@@ -263,7 +354,8 @@ function _kfactor(E::_Ext, f::Poly)
     _kmul(E, L, cur), facs
 end
 
-# α for factor's `extension`: i or √d (d rational, not a square), as (α::Sym, d)
+# α for factor's `extension`: i or √d (d rational, not a square), as α::Sym and its
+# minimal polynomial's coefficients, the constant first
 # extension = (α,) or [α] is extension = α, and an empty list is no extension (nothing);
 # several numbers (ℚ(√2, i)) are the same notation, not yet factored over
 function _extension_single(ext)
@@ -280,7 +372,7 @@ function _extension_of(ext)
     d = α^2
     (d.kind == NUMBER && isexact(d.num) && α.kind != NUMBER) ||
         throw(ArgumentError("factor: extension must be im or a square root of a rational number, not $α"))
-    α, d.num
+    α, SymNumber[-d.num, N0, N1]
 end
 
 # ex factored over ℚ(α): its numerator and denominator, the atoms other than α as
@@ -307,7 +399,7 @@ function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
 end
 
 function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
-    α, d = _extension_of(ext)
+    α, m = _extension_of(ext)
     iszero(ex) && return ZERO
     n, dn = numer_denom(_cancel(ex; gcd_method))
     iszero(n) && return ZERO
@@ -321,7 +413,7 @@ function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
     t = Sym(:_fxt)
     D = Dict{Sym,Sym}(a => y for (a, y) in zip(as, ys))
     D[α] = t
-    E = _Ext(Sym[ys; t], d)
+    E = _Ext(Sym[ys; t], m)
     topoly(e) = _kred(E, Poly{SymNumber}(_replace_atoms(e, D), E.G))
     un, fn = _kfactor_pieces(E, topoly(n); gcd_method)
     ud, fd = _kfactor_pieces(E, topoly(dn); gcd_method)
