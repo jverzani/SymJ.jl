@@ -586,6 +586,19 @@ end
     e3 = expand((x + IM * y + z) * (x - IM * y + z) * (x * z - 2IM))
     @test back(factor(e3), e3)
     @test length(factor(e3).args) == 3
+    # five variables, three factors (the gcd over the extension from images modulo primes;
+    # a remainder sequence took over a minute from three variables on)
+    v5 = [Sym(Symbol(:u, i)) for i in 1:5]
+    q5(k, c) = Sym(c) + IM * (c + 1) + sum((mod(c * j, 5) + 1) * v^k + IM * (mod(c + j, 3) + 1) * v * v5[mod1(j + 1, 5)] for (j, v) in enumerate(v5))
+    e5 = expand(q5(2, 1) * q5(1, 2) * q5(2, 3))
+    r5 = factor(e5)
+    @test count(a -> SymJ._hassymbol(a), r5.args) == 3
+    @test back(r5, e5)
+    # square roots modulo a prime, and a rational number from its residue
+    @test all(p -> all(a -> (r = SymJ._sqrtmod(a, p); r === nothing ? powermod(a, (p - 1) ÷ 2, p) != 1 : mod(widemul(r, r), p) == a), 1:12),
+              (13, 17, 97, 2147483629, 2147483587))
+    @test SymJ._rational_reconstruct(mod(big(22) * invmod(big(7), big(2147483629)), big(2147483629)), big(2147483629)) == 22 // 7
+    @test SymJ._rational_reconstruct(big(5), big(7)) === nothing
     @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
     @test_throws ArgumentError factor(x^2 + 1; extension = 2)
     @test factor(Sym(0); extension = im) == 0

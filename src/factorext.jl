@@ -10,6 +10,7 @@
 # s k α, until the norm g of the shifted f is squarefree over ℚ. Then g's irreducible
 # factors over ℚ (the existing factor) are the norms of f's irreducible factors over K,
 # and each of those is the gcd over K of the shifted f with a factor of g, shifted back.
+# The gcd over K is computed from its images modulo primes (_kgcd_modular).
 
 struct _Ext
     G::Vector{Sym}             # the generators: x_1, …, x_n, t
@@ -44,7 +45,7 @@ _knormal(E::_Ext, p::Poly) = iszero(p) ? p : _integer_scaled(_kdiv(E, p, _klead(
 function _kcontent(E::_Ext, p::Poly, i::Int)
     g = zero(p)
     for c in _coeffs_in(p, i)
-        g = _kgcd(E, g, c)
+        g = _kgcd_prs(E, g, c)
         _kisconst(E, g) && break
     end
     g
@@ -62,17 +63,136 @@ function _kprem(E::_Ext, a::Poly, b::Poly, i::Int)
     r
 end
 
-# gcd in K[X], normalized (_knormal): the recursive primitive remainder sequence of
-# polygcd.jl's _gcd, with K's arithmetic; K is a field, so constants have gcd 1
+# gcd in K[X], normalized (_knormal), by images modulo primes. For a prime p with r² ≡ d,
+# α ↦ r and α ↦ -r map K[X] onto Z_p[X] twice, and the gcd's two images are ordinary gcds
+# modulo p: modgcd.jl's _pgcd (Brown's algorithm, or Zippel's sparse interpolation). With
+# the gcd's leading coefficient 1 in K, a coefficient a + bα has the images a ± br, which
+# give a and b modulo p; the Chinese remainder theorem over several primes and rational
+# reconstruction give them in ℚ. The candidate is checked by division. (The remainder
+# sequence took over a minute from three variables on; these take milliseconds.)
 function _kgcd(E::_Ext, a::Poly, b::Poly)
     iszero(a) && return _knormal(E, b)
     iszero(b) && return _knormal(E, a)
     (_kisconst(E, a) || _kisconst(E, b)) && return one(a)
+    g = _kgcd_modular(E, a, b)
+    g === nothing ? _kgcd_prs(E, a, b) : g
+end
+
+# n/m ≡ x (mod M) with |n|, m ≤ √(M/2), or nothing
+function _rational_reconstruct(x::BigInt, M::BigInt)
+    B = isqrt(M >> 1)
+    r0, r1, t0, t1 = M, mod(x, M), big(0), big(1)
+    while r1 > B
+        q = r0 ÷ r1
+        r0, r1 = r1, r0 - q * r1
+        t0, t1 = t1, t0 - q * t1
+    end
+    (iszero(t1) || abs(t1) > B || gcd(r1, t1) != 1) && return nothing
+    t1 < 0 ? (-r1) // (-t1) : r1 // t1
+end
+
+# a square root of a modulo the odd prime p (Tonelli–Shanks), or nothing
+function _sqrtmod(a::Int, p::Int)
+    a == 0 && return 0
+    powermod(a, (p - 1) >> 1, p) == 1 || return nothing
+    p % 4 == 3 && return powermod(a, (p + 1) >> 2, p)
+    q, s = p - 1, 0
+    while iseven(q); q >>= 1; s += 1; end
+    z = 2
+    while powermod(z, (p - 1) >> 1, p) != p - 1; z += 1; end
+    m, c, t, r = s, powermod(z, q, p), powermod(a, q, p), powermod(a, (q + 1) >> 1, p)
+    while t != 1
+        i, u = 0, t
+        while u != 1; u = _mulmod(u, u, p); i += 1; end
+        bb = powermod(c, 1 << (m - i - 1), p)
+        m, c = i, _mulmod(bb, bb, p)
+        t, r = _mulmod(t, c, p), _mulmod(r, bb, p)
+    end
+    r
+end
+
+function _kgcd_modular(E::_Ext, a::Poly, b::Poly; maxprimes::Int = 60)
+    a, b = _integer_scaled(a), _integer_scaled(b)
+    tsym = E.G[E.ti]
+    d = -E.T.coefs[end]                                  # T = t² - d
+    dn, dd = big(_numerator(d)), big(_denominator(d))
+    parts(p) = (B = diff(p, tsym); (p - E.t * B, B))     # p = A + tB
+    (aA, aB), (bA, bB) = parts(a), parts(b)
+    at(A, B, r) = A + Poly{SymNumber}(Sym(r), E.G) * B
+    # primes must keep the leading coefficients: not divide their norms
+    nl(p) = (c = _knorm(E, _klead(E, p)).coefs[1]; big(_numerator(c)))
+    na, nb = nl(a), nl(b)
+    W = Nothing
+    Am, Ac, Bm, Bc = nothing, BigInt[], nothing, BigInt[]
+    M = big(1)
+    lmH = nothing
+    p = _MODPRIME_START + 1
+    used, tried = 0, 0
+    sparse = nothing
+    while used < maxprimes
+        _check_deadline()
+        p = _prevprime(p)
+        (tried += 1) > 40 * maxprimes && break
+        (mod(dn, p) == 0 || mod(dd, p) == 0 || mod(na, p) == 0 || mod(nb, p) == 0) && continue
+        dp = Int(mod(dn * invmod(dd, p), p))
+        r = _sqrtmod(dp, p)
+        r === nothing && continue                        # d is no square modulo p
+        Cs = map((r, p - r)) do s
+            fa, fb = _unify(at(aA, aB, s), at(bA, bB, s))
+            sparse === nothing && (sparse = _use_zippel(fa, fb))
+            fa, _pgcd(_mp_from(fa, p), _mp_from(fb, p), _Ctx(fa.layout, length(fa.gens), p, sparse::Bool))
+        end
+        ref, Cp, Cm = Cs[1][1], Cs[1][2], Cs[2][2]
+        (Cp.monos[1] == 0 || Cm.monos[1] == 0) && return one(a)      # a lucky image is never too small
+        Cp.monos[1] == Cm.monos[1] || continue                        # unlucky in one of the two
+        lm = Cp.monos[1]
+        lmH !== nothing && lm > lmH && continue                       # unlucky prime
+        # a = (c₊ + c₋)/2, b = (c₊ - c₋)/(2r), monomial by monomial
+        i2, i2r = invmod(2, p), invmod(_mulmod(2, r, p), p)
+        cm = Dict(zip(Cm.monos, Cm.coefs))
+        cp = Dict(zip(Cp.monos, Cp.coefs))
+        ms = sort!(collect(union(keys(cp), keys(cm))); rev = true)
+        Ma, Mb = eltype(ms)[], eltype(ms)[]
+        ca, cb = Int[], Int[]
+        for m in ms
+            u, v = get(cp, m, 0), get(cm, m, 0)
+            x, y = _mulmod(_addmod(u, v, p), i2, p), _mulmod(_submod(u, v, p), i2r, p)
+            x == 0 || (push!(Ma, m); push!(ca, x))
+            y == 0 || (push!(Mb, m); push!(cb, y))
+        end
+        if lmH === nothing || lm < lmH                                # the first prime, or the earlier ones unlucky
+            Am, Ac, Bm, Bc = Ma, BigInt.(ca), Mb, BigInt.(cb)
+            M, lmH = big(p), lm
+        else
+            Am, Ac, M2 = _crt(Am, Ac, M, _MP(Ma, ca), p)
+            Bm, Bc, _ = _crt(Bm, Bc, M, _MP(Mb, cb), p)
+            M = M2
+        end
+        used += 1
+        ra = [_rational_reconstruct(mod(c, M), M) for c in Ac]
+        any(isnothing, ra) && continue
+        rb = [_rational_reconstruct(mod(c, M), M) for c in Bc]
+        any(isnothing, rb) && continue
+        PA = _sorted_poly(ref.gens, ref.layout, copy(Am), SymNumber[SymNumber(q) for q in ra])
+        PB = _sorted_poly(ref.gens, ref.layout, copy(Bm), SymNumber[SymNumber(q) for q in rb])
+        g = _knormal(E, PA + E.t * PB)
+        _kdivides(E, a, g)[1] && _kdivides(E, b, g)[1] && return g
+    end
+    nothing
+end
+
+# gcd in K[X] by the recursive primitive remainder sequence of polygcd.jl's _gcd, with K's
+# arithmetic (K is a field: constants have gcd 1). Its cost grows fast with the number of
+# variables: the fallback of _kgcd.
+function _kgcd_prs(E::_Ext, a::Poly, b::Poly)
+    iszero(a) && return _knormal(E, b)
+    iszero(b) && return _knormal(E, a)
+    (_kisconst(E, a) || _kisconst(E, b)) && return one(a)
     i = _mainvar(a, b)
-    _deg_in(a, i) == 0 && return _kgcd(E, a, _kcontent(E, b, i))
-    _deg_in(b, i) == 0 && return _kgcd(E, _kcontent(E, a, i), b)
+    _deg_in(a, i) == 0 && return _kgcd_prs(E, a, _kcontent(E, b, i))
+    _deg_in(b, i) == 0 && return _kgcd_prs(E, _kcontent(E, a, i), b)
     ca, cb = _kcontent(E, a, i), _kcontent(E, b, i)
-    c = _kgcd(E, ca, cb)
+    c = _kgcd_prs(E, ca, cb)
     pa = _kisconst(E, ca) ? a : _kdiv(E, a, ca)
     pb = _kisconst(E, cb) ? b : _kdiv(E, b, cb)
     _deg_in(pa, i) < _deg_in(pb, i) && ((pa, pb) = (pb, pa))
@@ -155,12 +275,9 @@ end
 
 # ex factored over ℚ(α): its numerator and denominator, the atoms other than α as
 # variables (fresh symbols meanwhile: a shift of x must not reach into sin(x))
-# f in K[X]: first factored over ℚ with t as one more variable (the fast modular methods;
-# those factors hold in K[X] too), then each piece over K. The gcd over K is a plain
-# remainder sequence, whose cost grows fast with the number of variables: a piece with
-# more than maxvars of them is left as it is (a circuit's transfer function in ten
-# symbols ran for an hour).
-function _kfactor_pieces(E::_Ext, f::Poly, maxvars::Int; gcd_method::Symbol = :auto)
+# f in K[X]: first factored over ℚ with t as one more variable (those factors hold in
+# K[X] too, and the pieces are smaller), then each piece over K
+function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
     facs = Pair{Poly{SymNumber},Int}[]
     _kisconst(E, f) && return f, facs
     c, pieces = _factor_poly(_integer_scaled(f); gcd_method)
@@ -170,8 +287,6 @@ function _kfactor_pieces(E::_Ext, f::Poly, maxvars::Int; gcd_method::Symbol = :a
     for (p, m) in pieces
         if _kisconst(E, p)                      # t alone: into the unit
             for _ in 1:m; unit = _kmul(E, unit, p); end
-        elseif count(i -> _deg_in_all(p, i) > 0, 1:(E.ti-1)) > maxvars
-            push!(facs, p => m)
         else
             u, fs = _kfactor(E, p)
             for _ in 1:m; unit = _kmul(E, unit, u); end
@@ -181,10 +296,7 @@ function _kfactor_pieces(E::_Ext, f::Poly, maxvars::Int; gcd_method::Symbol = :a
     unit, facs
 end
 
-# (the default, i among the coefficients: pieces with more variables stay as they are)
-const _EXT_AUTO_MAXVARS = 3
-
-function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto, maxvars::Int = typemax(Int))::Sym
+function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
     α, d = _extension_of(ext)
     iszero(ex) && return ZERO
     n, dn = numer_denom(_cancel(ex; gcd_method))
@@ -199,8 +311,8 @@ function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto, maxvars::Int = ty
     D[α] = t
     E = _Ext(Sym[ys; t], d)
     topoly(e) = _kred(E, Poly{SymNumber}(_replace_atoms(e, D), E.G))
-    un, fn = _kfactor_pieces(E, topoly(n), maxvars; gcd_method)
-    ud, fd = _kfactor_pieces(E, topoly(dn), maxvars; gcd_method)
+    un, fn = _kfactor_pieces(E, topoly(n); gcd_method)
+    ud, fd = _kfactor_pieces(E, topoly(dn); gcd_method)
     u = _kdiv(E, un, ud)
     # each factor back in ex's atoms, then the product (substituting into the product
     # would distribute a rational unit into a factor)

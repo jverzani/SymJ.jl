@@ -53,9 +53,7 @@ The facts say which values the symbols take, not which numbers the factors may u
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
 square root of a rational number, factors over the rationals with that number added.
-When `i` is among the coefficients of `ex`, `extension = im` is the default, for the
-factors with at most three variables (the method over an extension is slow with many;
-an explicit `extension` applies it to all, and [`SymJ.with_time_limit`](@ref) bounds it).
+When `i` is among the coefficients of `ex`, `extension = im` is the default.
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
@@ -94,7 +92,7 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
     end
     # over ℚ(α) when asked, and over ℚ(i) when i is among ex's coefficients
     extension === nothing || return _with_widening(_factor_ext, ex, extension; gcd_method)
-    _has_im_coefficient(ex) && return _with_widening(_factor_ext, ex, IM; gcd_method, maxvars = _EXT_AUTO_MAXVARS)
+    _has_im_coefficient(ex) && return _with_widening(_factor_ext, ex, IM; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)
 end
 # i among the atoms of ex as a polynomial (not inside a function's argument)
