@@ -618,16 +618,20 @@ function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
     unit, facs
 end
 
-function _factor_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
+# Expressions over K = ℚ(α_1, …, α_r) as polynomials in K[X] and back: the atoms of the
+# expressions are the generators (fresh symbols meanwhile: a shift of x must not reach
+# into sin(x)), but for the roots of numbers that are in K.
+struct _KCtx
+    F::_Field
+    E::_Ext
+    D::Dict{Sym,Sym}                                 # an atom => its generator, or its polynomial in t
+    toatoms::Vector{Pair{Sym,Sym}}                   # a generator => its atom
+    W::Union{Nothing,Matrix{Rational{BigInt}}}       # the powers of t in F.basis (several α_i)
+end
+function _kctx(exts::Vector{Any}, atoms::Set{Sym})
     F = _field_of(exts)
-    iszero(ex) && return ZERO
-    n, dn = numer_denom(_cancel(ex; gcd_method))
-    iszero(n) && return ZERO
-    atoms = Set{Sym}()
-    (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, dn)) || return ex
     # the atoms in K: rational multiples of powers of an α_i (2^(2/3) for α = 2^(1/3))
     # are their polynomial in t; another root of a number stays a symbol of its own
-    t = _FXT
     D = Dict{Sym,Sym}()
     for a in atoms
         _is_radical_number(a) || continue
@@ -639,37 +643,51 @@ function _factor_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sy
             end
         end
     end
-    for a in keys(D); delete!(atoms, a); end
     # (the leading variable the one printed first, x + im*y; not _lt's order, which is by
-    # hash and differs between Julia versions, and here the factors depend on it)
-    as = _display_sort(collect(atoms))
+    # hash and differs between Julia versions, and here the results depend on it)
+    as = _display_sort(Sym[a for a in atoms if !haskey(D, a)])
     ys = Sym[Sym(Symbol("_fx", k)) for k in eachindex(as)]
     for (a, y) in zip(as, ys); D[a] = y; end
-    E = _Ext(Sym[ys; t], F.m)
-    topoly(e) = _kred(E, Poly{SymNumber}(expand(_replace_atoms(e, D)), E.G))
-    un, fn = _kfactor_pieces(E, topoly(n); gcd_method)
-    ud, fd = _kfactor_pieces(E, topoly(dn); gcd_method)
+    _KCtx(F, _Ext(Sym[ys; _FXT], F.m), D, Pair{Sym,Sym}[y => a for (y, a) in zip(ys, as)],
+          length(F.αs) == 1 ? nothing : _field_back(F))
+end
+_ktopoly(C::_KCtx, e::Sym) = _kred(C.E, Poly{SymNumber}(expand(_replace_atoms(e, C.D)), C.E.G))
+# p's coordinates on F.basis: polynomials free of t
+_kinbasis(C::_KCtx, p::Poly) = [sum((_scale(c, SymNumber(C.W[j, k])) for (k, c) in enumerate(_ktcoeffs(C.E, p)) if !iszero(C.W[j, k])); init = zero(p))
+                                for j in 1:C.E.n]
+# p as an expression in the atoms. With one α, t is α. With several, the powers of t are
+# written in the products of the α_i.
+_kexpr(C::_KCtx, p::Poly) = C.W === nothing ? subs(Sym(p), _FXT => C.F.αs[1], C.toatoms...) : _kexpr(C, _kinbasis(C, p))
+_kexpr(C::_KCtx, qs::Vector{<:Poly}) = expand(subs(sum(Sym(qs[j]) * C.F.basis[j] for j in eachindex(qs)), C.toatoms...))
+# (the expression of λp, λ) for the rational λ > 0 that leaves integer coefficients
+# without a common factor on the basis: a factor's integer coefficients on the powers of
+# t leave a common factor when written in the products of the α_i
+function _kexpr_primitive(C::_KCtx, p::Poly)
+    qs = C.W === nothing ? [p] : _kinbasis(C, p)
+    den = reduce(lcm, (big(_denominator(c)) for q in qs for c in q.coefs); init = big(1))
+    g = reduce(gcd, (big(_numerator(c)) * (den ÷ _denominator(c)) for q in qs for c in q.coefs); init = big(0))
+    λ = den // max(g, 1)
+    isone(λ) || (qs = [_scale(q, SymNumber(λ)) for q in qs])
+    (C.W === nothing ? _kexpr(C, qs[1]) : _kexpr(C, qs)), λ
+end
+
+function _factor_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
+    iszero(ex) && (_field_of(exts); return ZERO)
+    n, dn = numer_denom(_cancel(ex; gcd_method))
+    iszero(n) && return ZERO
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, dn)) || return ex
+    C = _kctx(exts, atoms)
+    E = C.E
+    un, fn = _kfactor_pieces(E, _ktopoly(C, n); gcd_method)
+    ud, fd = _kfactor_pieces(E, _ktopoly(C, dn); gcd_method)
     # each factor back in ex's atoms, then the product (substituting into the product
-    # would distribute a rational unit into a factor). With one α, t is α. With several,
-    # the powers of t are written in the products of the α_i, where the factor's integer
-    # coefficients on the powers of t leave a common factor: taken out, into the unit.
-    toatoms = (y => a for (y, a) in zip(ys, as))
-    W = length(F.αs) == 1 ? nothing : _field_back(F)
-    nK = E.n
-    inbasis(p) = [sum((_scale(c, SymNumber(W[j, k])) for (k, c) in enumerate(_ktcoeffs(E, p)) if !iszero(W[j, k])); init = zero(p)) for j in 1:nK]
-    expr(qs) = expand(subs(sum(Sym(qs[j]) * F.basis[j] for j in 1:nK), toatoms...))
-    function back(p)                                   # (the expression, λ) for λ p
-        W === nothing && return subs(Sym(p), t => F.αs[1], toatoms...), big(1) // 1
-        qs = inbasis(p)
-        den = reduce(lcm, (big(_denominator(c)) for q in qs for c in q.coefs); init = big(1))
-        g = reduce(gcd, (big(_numerator(c)) * (den ÷ _denominator(c)) for q in qs for c in q.coefs); init = big(0))
-        λ = den // max(g, 1)
-        expr([_scale(q, SymNumber(λ)) for q in qs]), λ
-    end
-    function conv(u, fs)                               # the factors as expressions, the unit adjusted
+    # would distribute a rational unit into a factor); a factor's rational multiple goes
+    # into the unit
+    function conv(u, fs)
         out = Pair{Sym,Int}[]
         for (p, k) in fs
-            e, λ = back(p)
+            e, λ = _kexpr_primitive(C, p)
             push!(out, e => k)
             isone(λ) || (u = _scale(u, SymNumber(inv(λ)^k)))
         end
@@ -683,5 +701,37 @@ function _factor_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sy
         c = u.coefs[1]
         return Sym(abs(c)) * (prod_of(c < N0 ? NM1 : N1, fn) / prod_of(N1, fd))
     end
-    (W === nothing ? back(u)[1] : expr(inbasis(u))) * (prod_of(N1, fn) / prod_of(N1, fd))
+    _kexpr(C, u) * (prod_of(N1, fn) / prod_of(N1, fd))
+end
+
+# gcd over K of two expressions polynomial in their atoms: its leading coefficient a
+# positive integer, the coefficients integers without a common factor
+function _gcd_ext(a::Sym, b::Sym, exts::Vector{Any})::Sym
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, a) && _poly_atoms!(atoms, b)) ||
+        throw(ArgumentError("gcd requires polynomials with numeric coefficients"))
+    C = _kctx(exts, atoms)
+    g = _kgcd(C.E, _ktopoly(C, a), _ktopoly(C, b))
+    iszero(g) ? ZERO : _kexpr_primitive(C, g)[1]
+end
+
+# ex as p/q without a common factor over K: q's leading coefficient a positive integer,
+# the integer content shared out
+function _cancel_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
+    r = _cancel(ex; gcd_method)
+    n, d = numer_denom(r)
+    iszero(n) && (_field_of(exts); return ZERO)
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) || return r
+    C = _kctx(exts, atoms)
+    E = C.E
+    P, Q = _ktopoly(C, n), _ktopoly(C, d)
+    g = _kgcd(E, P, Q)
+    _kisconst(E, g) || ((P, Q) = (_kdiv(E, P, g), _kdiv(E, Q, g)))
+    L = _klead(E, Q)
+    P, Q = _kdiv(E, P, L), _kdiv(E, Q, L)
+    _kisconst(E, Q) && return _kexpr(C, P)
+    eq, λ = _kexpr_primitive(C, Q)
+    ep, μ = _kexpr_primitive(C, _scale(P, SymNumber(λ)))
+    expand(Sym(SymNumber(denominator(μ))) * ep) / expand(Sym(SymNumber(numerator(μ))) * eq)
 end
