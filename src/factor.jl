@@ -52,11 +52,12 @@ Without facts symbols are complex, and `√(ab) = √a √b` can fail (x = 2 + i
 The facts say which values the symbols take, not which numbers the factors may use:
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
-square root of a rational number, factors over the rationals with that number added.
-A tuple or a vector of such numbers is accepted too, `extension = (im,)`; for now it may
-hold one. When `i` or one such square root is among the coefficients of `ex`, it is the
-default; with several of them (`sqrt(2)` and `i`, or `sqrt(2)` and `sqrt(3)`) the
-factoring stays over the rationals, each as a symbol of its own.
+root of a rational number (`sqrt(Sym(2))`, `Sym(2)^(1//3)`, `Sym(-1)^(1//4)`), factors
+over the rationals with that number added. A tuple or a vector of such numbers is
+accepted too, `extension = (im,)`; for now it may hold one. When `i` or one square root
+is among the coefficients of `ex`, it is the default; with several of them (`sqrt(2)`
+and `i`, or `sqrt(2)` and `sqrt(3)`) the factoring stays over the rationals, each as a
+symbol of its own. Other roots are not a default: `extension` names them.
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
@@ -65,6 +66,8 @@ factor(x^4 + 1; extension = sqrt(Sym(2)))   # (x^2 + sqrt(2)*x + 1)*(x^2 - sqrt(
 factor(x^2 + 2im*x - 1)                     # (x + im)^2: i is a coefficient
 factor(x^2 - 2sqrt(Sym(2))*x + 2)           # (x - sqrt(2))^2: so is sqrt(2)
 factor(x^2 - 2; extension = im)             # x^2 - 2: √2 is not in ℚ(i)
+factor(x^3 - 2; extension = Sym(2)^(1//3))  # (x - 2^(1/3))*(x^2 + 2^(1/3)*x + 2^(2/3))
+factor(x^4 + 1; extension = Sym(-1)^(1//4)) # four linear factors
 ```
 
 For all the roots in ℂ use [`solve`](@ref).
@@ -103,25 +106,24 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
 end
 # the one α with α² rational (i, √2, …) among the atoms of ex as a polynomial (not inside
 # a function's argument); nothing when there is none, or more than one (ℚ(√2, i) is not
-# factored over: such an expression is factored over the rationals, the roots as symbols)
+# factored over: such an expression is factored over the rationals, the roots as symbols).
+# Other roots (2^(1/3)) are not a default: the extension is asked for.
 function _coefficient_extension(ex::Sym)
-    _has_quadratic_number(ex) || return nothing
+    _has_radical_number(ex) || return nothing
     n, d = numer_denom(ex)
     atoms = Set{Sym}()
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) || return nothing
     α = nothing
     for a in atoms
-        _is_quadratic_number(a) || continue
+        (_is_radical_number(a) && _denominator(a.args[2].num) == 2) || continue
         α === nothing || return nothing
         α = a
     end
     α
 end
-_is_quadratic_number(a::Sym) = a.kind == POW && a.args[1].kind == NUMBER && a.args[2].kind == NUMBER &&
-    (d = a^2; d.kind == NUMBER && isexact(d.num))
 # (a quick look first: most expressions have no power of a number; a product holds its
 # factors' bases and exponents apart)
-function _has_quadratic_number(ex::Sym)
+function _has_radical_number(ex::Sym)
     if ex.kind == POW
         ex.args[1].kind == NUMBER && ex.args[2].kind == NUMBER && return true
     elseif ex.kind == MUL
@@ -130,10 +132,10 @@ function _has_quadratic_number(ex::Sym)
         end
     end
     for a in ex.args
-        _has_quadratic_number(a) && return true
+        _has_radical_number(a) && return true
     end
     for a in ex.exps
-        _has_quadratic_number(a) && return true
+        _has_radical_number(a) && return true
     end
     false
 end

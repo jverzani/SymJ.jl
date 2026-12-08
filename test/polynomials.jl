@@ -610,7 +610,8 @@ end
     end
     @test SymJ._rational_reconstruct(mod(big(22) * invmod(big(7), big(2147483629)), big(2147483629)), big(2147483629)) == 22 // 7
     @test SymJ._rational_reconstruct(big(5), big(7)) === nothing
-    @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
+    @test_throws ArgumentError factor(x^2 + 1; extension = x)
+    @test_throws ArgumentError factor(x^2 + 1; extension = sqrt(x))
     @test_throws ArgumentError factor(x^2 + 1; extension = 2)
     @test factor(Sym(0); extension = im) == 0
     # a square root among the coefficients is the default extension, as i is
@@ -629,6 +630,42 @@ end
     @test SymJ._coefficient_extension(x^2 + s2 * x) == s2
     @test SymJ._coefficient_extension(x^2 + s2 * x + IM) === nothing
     @test SymJ._coefficient_extension(x^2 + Sym(2)^(Sym(1) // 3) * x) === nothing
+    # roots of rational numbers of any degree
+    c2, z8, w3 = Sym(2)^(Sym(1) // 3), Sym(-1)^(Sym(1) // 4), Sym(-1)^(Sym(1) // 3)
+    @test factor(x^3 - 2; extension = c2) == (x - c2) * (x^2 + c2 * x + c2^2)
+    @test factor(x^3 - 2y^3; extension = c2) == (x - c2 * y) * (x^2 + c2 * x * y + c2^2 * y^2)
+    @test factor(x^3 - 2; extension = c2^2) == (x - c2) * (x^2 + c2 * x + c2^2)        # the same field
+    @test factor(x^3 - 2; extension = (c2,)) == (x - c2) * (x^2 + c2 * x + c2^2)
+    @test factor(x^3 - 4; extension = c2) == (x - c2^2) * (x^2 + c2^2 * x + 2c2)
+    @test factor(x^6 - 4; extension = c2) == (x + c2) * (x - c2) * (x^2 + c2 * x + c2^2) * (x^2 - c2 * x + c2^2)
+    @test factor((x^3 - 2) / (x^3 - 16); extension = c2) == (x - c2) * (x^2 + c2 * x + c2^2) / ((x - 2c2) * (x^2 + 2c2 * x + 4c2^2))
+    @test factor(x^3 - 2; extension = s2) == x^3 - 2
+    @test factor(x^4 + 1; extension = z8) == (x + z8) * (x - z8) * (x + z8^3) * (x - z8^3)
+    @test factor(x^2 + 1; extension = z8) == (x + IM) * (x - IM)                        # i = ζ₈²
+    @test back(factor(x^2 - 2; extension = z8), x^2 - 2)                                # √2 = ζ₈ - ζ₈³
+    @test length(factor(x^2 - 2; extension = z8).args) == 2
+    r4 = Sym(2)^(Sym(1) // 4)
+    @test factor(x^4 - 2; extension = r4) == (x + r4) * (x - r4) * (x^2 + s2)
+    @test factor(x^2 + x + 1; extension = w3) == (x + w3) * (x - w3 + 1)                # (-1)^(1/3): t² - t + 1
+    @test factor(x^3 + 1; extension = w3) == (x + 1) * (x - w3) * (x + w3 - 1)
+    # 4^(1/3) is 2^(2/3), which the expression does not show
+    @test factor(x^2 - Sym(4)^(Sym(1) // 3) * y^2; extension = c2) == (x - c2 * y) * (x + c2 * y)
+    @test SymJ._rational_ratio(Sym(4)^(Sym(1) // 3), c2^2) == 1
+    @test SymJ._rational_ratio(sqrt(Sym(8)), s2) == 2
+    @test SymJ._rational_ratio(c2, s2) === nothing
+    @test SymJ._rational_ratio(z8^3, z8) === nothing
+    @test SymJ._extension_of(w3)[2] == SymNumber[SymNumber(1), SymNumber(-1), SymNumber(1)]
+    @test SymJ._extension_of(sqrt(Sym(8)))[1] == s2
+    # not a default: a cube root among the coefficients is a symbol unless asked for
+    @test factor(expand((x - c2)^2)) == expand((x - c2)^2)
+    @test factor(expand((x - c2)^2); extension = c2) == (x - c2)^2
+    @test factor(expand((x - c2 * y) * (x + c2^2 * y + 1)); extension = c2) == (x - c2 * y) * (x + c2^2 * y + 1)
+    @test factor(expand((x - z8)^2 * (y + z8^3)); extension = z8) == (x - z8)^2 * (y + z8^3)
+    @test SymJ._coefficient_extension(x^2 + c2 * x) === nothing
+    @test SymJ._coefficient_extension(x^2 + c2 * x + s2) == s2
+    # a product of roots, as (-4)^(1/4) is stored: 1 + i
+    @test N(subs(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)), x => Sym(7) // 10)) ≈ 0.7^4 + 4
+    @test length(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)).args) == 4
     # a tuple or a vector of the numbers: one for now
     @test factor(x^2 + 1; extension = (im,)) == (x + IM) * (x - IM)
     @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
