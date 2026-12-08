@@ -53,11 +53,12 @@ The facts say which values the symbols take, not which numbers the factors may u
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
 root of a rational number (`sqrt(Sym(2))`, `Sym(2)^(1//3)`, `Sym(-1)^(1//4)`), factors
-over the rationals with that number added. A tuple or a vector of such numbers is
-accepted too, `extension = (im,)`; for now it may hold one. When `i` or one square root
-is among the coefficients of `ex`, it is the default; with several of them (`sqrt(2)`
-and `i`, or `sqrt(2)` and `sqrt(3)`) the factoring stays over the rationals, each as a
-symbol of its own. Other roots are not a default: `extension` names them.
+over the rationals with that number added. A tuple or a vector of such numbers,
+`extension = (sqrt(Sym(2)), im)`, factors over the field with all of them. When `i` or
+one square root is among the coefficients of `ex`, it is the default; with several of
+them (`sqrt(2)` and `i`, or `sqrt(2)` and `sqrt(3)`) the factoring stays over the
+rationals, each as a symbol of its own, unless `extension` names them. Other roots are
+not a default either.
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
@@ -68,6 +69,8 @@ factor(x^2 - 2sqrt(Sym(2))*x + 2)           # (x - sqrt(2))^2: so is sqrt(2)
 factor(x^2 - 2; extension = im)             # x^2 - 2: √2 is not in ℚ(i)
 factor(x^3 - 2; extension = Sym(2)^(1//3))  # (x - 2^(1/3))*(x^2 + 2^(1/3)*x + 2^(2/3))
 factor(x^4 + 1; extension = Sym(-1)^(1//4)) # four linear factors
+factor(x^4 - 10x^2 + 1; extension = (sqrt(Sym(2)), sqrt(Sym(3))))
+                                            # (x + sqrt(2) + sqrt(3))*(x + sqrt(2) - sqrt(3))*…
 ```
 
 For all the roots in ℂ use [`solve`](@ref).
@@ -99,9 +102,9 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
     end
     # over ℚ(α) when asked, or when α (i, or a square root of a rational number) is among
     # ex's coefficients
-    extension = _extension_single(extension)
-    extension === nothing && (extension = _coefficient_extension(ex))
-    extension === nothing || return _with_widening(_factor_ext, ex, extension; gcd_method)
+    exts = _extension_list(extension)
+    exts === nothing && (α = _coefficient_extension(ex); α === nothing || (exts = Any[α]))
+    exts === nothing || return _with_widening(_factor_ext, ex, exts; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)
 end
 # the one α with α² rational (i, √2, …) among the atoms of ex as a polynomial (not inside

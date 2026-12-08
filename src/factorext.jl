@@ -120,14 +120,22 @@ end
 # matrix are c, c t, …, c t^(n-1)), by elimination over ℚ
 function _kinv(E::_Ext, c::Poly)
     n = E.n
-    M = Matrix{Rational{BigInt}}(undef, n, n + 1)
+    M = Matrix{Rational{BigInt}}(undef, n, n)
     ct = c
     for j in 1:n
         M[:, j] = _kvec(E, ct)
         ct = _kmul(E, ct, E.t)
     end
-    M[:, n+1] .= 0
-    M[1, n+1] = 1
+    e1 = zeros(Rational{BigInt}, n, 1)
+    e1[1, 1] = 1
+    y = _rat_solve(M, e1)
+    t = E.G[E.ti]
+    Poly{SymNumber}(sum(Sym(SymNumber(y[k, 1])) * t^(k - 1) for k in 1:n), E.G)
+end
+# A⁻¹B over ℚ by elimination (A square; a singular A is a DivideError)
+function _rat_solve(A::Matrix{Rational{BigInt}}, B::Matrix{Rational{BigInt}})
+    n = size(A, 1)
+    M = hcat(A, B)
     for j in 1:n
         k = findfirst(i -> !iszero(M[i, j]), j:n)
         k === nothing && throw(DivideError())
@@ -139,8 +147,7 @@ function _kinv(E::_Ext, c::Poly)
             M[i, :] .-= M[i, j] .* M[j, :]
         end
     end
-    t = E.G[E.ti]
-    Poly{SymNumber}(sum(Sym(SymNumber(M[k, n+1])) * t^(k - 1) for k in 1:n), E.G)
+    M[:, (n+1):end]
 end
 
 # the terms of p with its leading monomial in the x_k: L(t) x^e (they come first, t
@@ -446,14 +453,13 @@ function _kfactor(E::_Ext, f::Poly)
     _kmul(E, L, cur), facs
 end
 
-# extension = (α,) or [α] is extension = α, and an empty list is no extension (nothing);
-# several numbers (ℚ(√2, i)) are the same notation, not yet factored over
-function _extension_single(ext)
-    ext isa Union{Tuple,AbstractVector} || return ext
+# factor's `extension` as the list of its numbers: (α,) or [α] is α, several are the
+# field of them all, and an empty list is no extension (nothing)
+function _extension_list(ext)
+    ext === nothing && return nothing
+    ext isa Union{Tuple,AbstractVector} || return Any[ext]
     es = unique!(Any[e isa Complex && e == im ? IM : e for e in ext])
-    isempty(es) && return nothing
-    length(es) == 1 && return es[1]
-    throw(ArgumentError("factor: an extension by several numbers, $(join(es, ", ")), is not yet supported: one of im or a root of a rational number"))
+    isempty(es) ? nothing : es
 end
 
 # q^r, q and r rational and r not an integer: i, √2, 2^(1/3), (-1)^(1/4), …
@@ -507,6 +513,88 @@ function _extension_of(ext)
     α, SymNumber[q / m[end] for q in m], n
 end
 
+# K = ℚ(α_1, …, α_r), the field of several roots of rational numbers, as ℚ(γ) for a
+# primitive element γ: K's arithmetic stays that of one generator t.
+struct _Field
+    m::Vector{SymNumber}       # γ's minimal polynomial: the coefficients, the constant first
+    γ::Sym                     # γ in the α_i (a sum of integer multiples of them)
+    αs::Vector{Sym}
+    nrs::Vector{Int}           # α_i^nrs[i] is rational
+    imgs::Vector{Sym}          # α_i as a polynomial in t
+    basis::Vector{Sym}         # a basis of K over ℚ: products of powers of the α_i,
+    bimgs::Vector{Sym}         # and the same as polynomials in t
+end
+const _FXT, _FXX = Sym(:_fxt), Sym(:_fxx)
+
+# a polynomial in t alone, reduced by m
+_tred(m::Vector{SymNumber}, e::Sym) = (E = _Ext(Sym[_FXT], m); Sym(_kred(E, Poly{SymNumber}(expand(e), E.G))))
+
+function _field_of(exts::Vector{Any})
+    t, x = _FXT, _FXX
+    α, m, nr = _extension_of(exts[1])
+    F = _Field(m, α, Sym[α], Int[nr], Sym[t], Sym[α^k for k in 0:(length(m)-2)], Sym[t^k for k in 0:(length(m)-2)])
+    for k in 2:length(exts)
+        F = _adjoin(F, exts[k])
+    end
+    F
+end
+
+# K(β). β's minimal polynomial over ℚ is factored over K, and h is its factor with the
+# root β: β's minimal polynomial over K. When h has degree 1, β is in K. Otherwise
+# γ' = β + sγ is a primitive element for an integer s that leaves the norm of h(x - sγ)
+# squarefree: that norm is γ''s minimal polynomial over ℚ, and γ is the root of the gcd
+# over ℚ(γ') of γ's minimal polynomial and h(γ' - s x) with γ = x in its coefficients
+# (Trager's primitive element).
+function _adjoin(F::_Field, ext)
+    t, x = _FXT, _FXX
+    β, mβ, nrβ = _extension_of(ext)
+    E = _Ext(Sym[x, t], F.m)
+    _, fs = _kfactor_pieces(E, Poly{SymNumber}(sum(Sym(mβ[k]) * x^(k - 1) for k in eachindex(mβ)), E.G))
+    h = length(fs) == 1 ? fs[1].first : argmin(g -> abs(N(subs(Sym(g), x => β, t => F.γ))), first.(fs))
+    dh = _deg_in_all(h, 1)
+    linroot(g) = (gs = Sym(g); expand(-subs(gs, x => ZERO) / diff(gs, x)))      # the root of g = L x + c(t)
+    if dh == 1
+        return _Field(F.m, F.γ, Sym[F.αs; β], Int[F.nrs; nrβ], Sym[F.imgs; _tred(F.m, linroot(h))], F.basis, F.bimgs)
+    end
+    for s in (1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 7, -7, 11, -11)
+        _check_deadline()
+        nm = Poly{SymNumber}(Sym(_integer_scaled(_knorm(E, _kshift(E, h, s)))), Sym[x])
+        degree(gcd(nm, diff(nm, x))) == 0 || continue
+        m2 = zeros(SymNumber, degree(nm) + 1)
+        for (mo, q) in zip(nm.monos, nm.coefs)
+            m2[_exponent(mo, nm.layout, 1, 1)+1] = q
+        end
+        m2 = SymNumber[q / m2[end] for q in m2]
+        E2 = _Ext(Sym[x, t], m2)
+        u, v = Sym(:_fxu), Sym(:_fxv)
+        A = Poly{SymNumber}(sum(Sym(F.m[k]) * x^(k - 1) for k in eachindex(F.m)), E2.G)
+        B = _kred(E2, Poly{SymNumber}(expand(subs(subs(Sym(h), x => u, t => v), u => t - s * x, v => x)), E2.G))
+        g = _kgcd(E2, A, B)
+        _deg_in_all(g, 1) == 1 || continue
+        pγ = _tred(m2, linroot(g))                           # the old γ in the new t
+        comp(e) = _tred(m2, subs(e, t => pγ))
+        pβ = _tred(m2, t - s * pγ)
+        basis, bimgs = Sym[], Sym[]
+        for j in 0:(dh-1), i in eachindex(F.basis)
+            push!(basis, F.basis[i] * β^j)
+            push!(bimgs, _tred(m2, comp(F.bimgs[i]) * pβ^j))
+        end
+        return _Field(m2, β + s * F.γ, Sym[F.αs; β], Int[F.nrs; nrβ], Sym[Sym[comp(e) for e in F.imgs]; pβ], basis, bimgs)
+    end
+    throw(ArgumentError("factor: no primitive element found for the extension by $ext"))
+end
+
+# W with t^(k-1) = Σ_j W[j, k] basis[j]: the powers of t in K's basis of products of the α_i
+function _field_back(F::_Field)
+    n = length(F.m) - 1
+    E = _Ext(Sym[_FXT], F.m)
+    B = Matrix{Rational{BigInt}}(undef, n, n)
+    for j in 1:n
+        B[:, j] = _kvec(E, Poly{SymNumber}(F.bimgs[j], E.G))
+    end
+    _rat_solve(B, Matrix{Rational{BigInt}}(LinearAlgebra.I, n, n))
+end
+
 # ex factored over ℚ(α): its numerator and denominator, the atoms other than α as
 # variables (fresh symbols meanwhile: a shift of x must not reach into sin(x))
 # f in K[X]: first factored over ℚ with t as one more variable (those factors hold in
@@ -530,23 +618,23 @@ function _kfactor_pieces(E::_Ext, f::Poly; gcd_method::Symbol = :auto)
     unit, facs
 end
 
-function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
-    α, m, nr = _extension_of(ext)
+function _factor_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
+    F = _field_of(exts)
     iszero(ex) && return ZERO
     n, dn = numer_denom(_cancel(ex; gcd_method))
     iszero(n) && return ZERO
     atoms = Set{Sym}()
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, dn)) || return ex
-    # the atoms in K: rational multiples of powers of α (2^(2/3) for α = 2^(1/3)) are
-    # their polynomial in t; another root of a number stays a symbol of its own
-    t = Sym(:_fxt)
+    # the atoms in K: rational multiples of powers of an α_i (2^(2/3) for α = 2^(1/3))
+    # are their polynomial in t; another root of a number stays a symbol of its own
+    t = _FXT
     D = Dict{Sym,Sym}()
     for a in atoms
         _is_radical_number(a) || continue
-        for k in 1:(nr-1)
-            r = _rational_ratio(a, α^k)
+        for i in eachindex(F.αs), k in 1:(F.nrs[i]-1)
+            r = _rational_ratio(a, F.αs[i]^k)
             if r !== nothing
-                D[a] = r * t^k
+                D[a] = r * F.imgs[i]^k
                 break
             end
         end
@@ -557,19 +645,43 @@ function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
     as = _display_sort(collect(atoms))
     ys = Sym[Sym(Symbol("_fx", k)) for k in eachindex(as)]
     for (a, y) in zip(as, ys); D[a] = y; end
-    E = _Ext(Sym[ys; t], m)
-    topoly(e) = _kred(E, Poly{SymNumber}(_replace_atoms(e, D), E.G))
+    E = _Ext(Sym[ys; t], F.m)
+    topoly(e) = _kred(E, Poly{SymNumber}(expand(_replace_atoms(e, D)), E.G))
     un, fn = _kfactor_pieces(E, topoly(n); gcd_method)
     ud, fd = _kfactor_pieces(E, topoly(dn); gcd_method)
-    u = _kdiv(E, un, ud)
     # each factor back in ex's atoms, then the product (substituting into the product
-    # would distribute a rational unit into a factor)
-    back(p) = subs(Sym(p), t => α, (y => a for (y, a) in zip(ys, as))...)
-    order(fs) = sort!([back(fm.first) => fm.second for fm in fs]; by = fm -> (fm.second, _nodes(fm.first), string(fm.first)))
+    # would distribute a rational unit into a factor). With one α, t is α. With several,
+    # the powers of t are written in the products of the α_i, where the factor's integer
+    # coefficients on the powers of t leave a common factor: taken out, into the unit.
+    toatoms = (y => a for (y, a) in zip(ys, as))
+    W = length(F.αs) == 1 ? nothing : _field_back(F)
+    nK = E.n
+    inbasis(p) = [sum((_scale(c, SymNumber(W[j, k])) for (k, c) in enumerate(_ktcoeffs(E, p)) if !iszero(W[j, k])); init = zero(p)) for j in 1:nK]
+    expr(qs) = expand(subs(sum(Sym(qs[j]) * F.basis[j] for j in 1:nK), toatoms...))
+    function back(p)                                   # (the expression, λ) for λ p
+        W === nothing && return subs(Sym(p), t => F.αs[1], toatoms...), big(1) // 1
+        qs = inbasis(p)
+        den = reduce(lcm, (big(_denominator(c)) for q in qs for c in q.coefs); init = big(1))
+        g = reduce(gcd, (big(_numerator(c)) * (den ÷ _denominator(c)) for q in qs for c in q.coefs); init = big(0))
+        λ = den // max(g, 1)
+        expr([_scale(q, SymNumber(λ)) for q in qs]), λ
+    end
+    function conv(u, fs)                               # the factors as expressions, the unit adjusted
+        out = Pair{Sym,Int}[]
+        for (p, k) in fs
+            e, λ = back(p)
+            push!(out, e => k)
+            isone(λ) || (u = _scale(u, SymNumber(inv(λ)^k)))
+        end
+        u, sort!(out; by = fm -> (fm.second, _nodes(fm.first), string(fm.first)))
+    end
+    un, fn = conv(un, fn)
+    ud, fd = conv(ud, fd)
+    u = _kdiv(E, un, ud)
     prod_of(c, fs) = foldl((r, fm) -> r * fm.first^fm.second, fs; init = Sym(c))
     if _deg_in_all(u, E.ti) == 0                       # a rational unit: as in _factor_sym
         c = u.coefs[1]
-        return Sym(abs(c)) * (prod_of(c < N0 ? NM1 : N1, order(fn)) / prod_of(N1, order(fd)))
+        return Sym(abs(c)) * (prod_of(c < N0 ? NM1 : N1, fn) / prod_of(N1, fd))
     end
-    back(u) * (prod_of(N1, order(fn)) / prod_of(N1, order(fd)))
+    (W === nothing ? back(u)[1] : expr(inbasis(u))) * (prod_of(N1, fn) / prod_of(N1, fd))
 end
