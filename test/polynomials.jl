@@ -553,6 +553,66 @@ end
     @test_throws ArgumentError apart(x / y)                         # two symbols: give x
 end
 
+@testset "factor over a quadratic extension" begin
+    s2 = sqrt(Sym(2))
+    back(r, e) = iszero(expand(r - e))
+    # ℚ(i)
+    @test factor(x^2 + 1; extension = im) == (x + IM) * (x - IM)
+    @test factor(x^2 + 1; extension = IM) == (x + IM) * (x - IM)
+    @test factor(x^2 + y^2; extension = im) == (x - IM * y) * (x + IM * y)
+    @test factor(2x^2 + 2; extension = im) == 2 * ((x + IM) * (x - IM))
+    @test factor(x^4 + 4; extension = im) == (x + IM + 1) * (x + IM - 1) * (x - IM + 1) * (x - IM - 1)
+    @test factor(x^4 + 1; extension = im) == (x^2 + IM) * (x^2 - IM)
+    @test factor((x^2 + 1) / (x^2 + 4); extension = im) == (x + IM) * (x - IM) / ((x + 2IM) * (x - 2IM))
+    # irreducible there: unchanged
+    @test factor(x^2 - 2; extension = im) == x^2 - 2
+    @test factor(x^2 + y^2 + z^2; extension = im) == x^2 + y^2 + z^2
+    @test factor(x^3 - 1; extension = im) == (x - 1) * (x^2 + x + 1)
+    # i among the coefficients: over ℚ(i) without being asked
+    @test factor(x^2 + 2IM * x - 1) == (x + IM)^2
+    @test factor(x^2 - 2IM) == (x + IM + 1) * (x - IM - 1)
+    @test factor(IM * x^2 + IM) == IM * ((x + IM) * (x - IM))
+    e4 = expand((x + IM * y)^2 * (x - 2IM) * (3x + y + 1))                 # a factor free of y
+    @test factor(e4) == (3x + y + 1) * (x + IM * y)^2 * (x - 2IM)
+    @test factor(x^2 + 1) == x^2 + 1                                       # no i: over ℚ
+    @test factor(exp(IM * x)^2 - 1) == (exp(IM * x) - 1) * (exp(IM * x) + 1)   # i inside a function only
+    # real quadratic extensions
+    @test factor(x^2 - 2; extension = s2) == (x + s2) * (x - s2)
+    @test factor(x^4 + 1; extension = s2) == (x^2 + s2 * x + 1) * (x^2 - s2 * x + 1)
+    @test factor(x^4 - 4; extension = s2) == (x + s2) * (x - s2) * (x^2 + 2)
+    r3 = factor(x^2 + x + 1; extension = sqrt(Sym(-3)))
+    @test r3.kind == SymJ.MUL
+    @test back(r3, x^2 + x + 1)
+    # other atoms are variables
+    @test factor(sin(x)^2 + 1; extension = im) == (sin(x) - IM) * (sin(x) + IM)
+    # three variables, checked by expanding
+    e3 = expand((x + IM * y + z) * (x - IM * y + z) * (x * z - 2IM))
+    @test back(factor(e3), e3)
+    @test length(factor(e3).args) == 3
+    # five variables, three factors (the gcd over the extension from images modulo primes;
+    # a remainder sequence took over a minute from three variables on)
+    v5 = [Sym(Symbol(:u, i)) for i in 1:5]
+    q5(k, c) = Sym(c) + IM * (c + 1) + sum((mod(c * j, 5) + 1) * v^k + IM * (mod(c + j, 3) + 1) * v * v5[mod1(j + 1, 5)] for (j, v) in enumerate(v5))
+    e5 = expand(q5(2, 1) * q5(1, 2) * q5(2, 3))
+    r5 = factor(e5)
+    @test count(a -> SymJ._hassymbol(a), r5.args) == 3
+    @test back(r5, e5)
+    # square roots modulo a prime, and a rational number from its residue
+    @test all(p -> all(a -> (r = SymJ._sqrtmod(a, p); r === nothing ? powermod(a, (p - 1) ÷ 2, p) != 1 : mod(widemul(r, r), p) == a), 1:12),
+              (13, 17, 97, 2147483629, 2147483587))
+    @test SymJ._rational_reconstruct(mod(big(22) * invmod(big(7), big(2147483629)), big(2147483629)), big(2147483629)) == 22 // 7
+    @test SymJ._rational_reconstruct(big(5), big(7)) === nothing
+    @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
+    @test_throws ArgumentError factor(x^2 + 1; extension = 2)
+    @test factor(Sym(0); extension = im) == 0
+    # a tuple or a vector of the numbers: one for now
+    @test factor(x^2 + 1; extension = (im,)) == (x + IM) * (x - IM)
+    @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
+    @test factor(x^2 + 1; extension = (im, IM)) == (x + IM) * (x - IM)
+    @test factor(x^2 + 1; extension = ()) == x^2 + 1
+    @test_throws ArgumentError factor(x^4 + 1; extension = (s2, im))
+end
+
 @testset "RatFun" begin
     R = SymJ.RatFun
     P(e) = Poly(e, x, y)

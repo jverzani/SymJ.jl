@@ -21,7 +21,7 @@
 
 """
     factor(p::Poly; gcd_method = :auto) -> (unit, [f₁ => m₁, f₂ => m₂, ...])
-    factor(ex::Sym; gcd_method = :auto)
+    factor(ex::Sym; gcd_method = :auto, assume = nothing, extension = nothing)
 
 Factorization into irreducibles over the rationals: `p == unit * Π fᵢ^mᵢ` with each
 `fᵢ` irreducible, primitive, of positive leading coefficient. Factors are sorted by
@@ -51,7 +51,20 @@ Without facts symbols are complex, and `√(ab) = √a √b` can fail (x = 2 + i
 
 The facts say which values the symbols take, not which numbers the factors may use:
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
-`x^2 + 1`, not `(x - im)*(x + im)`. For the roots in ℂ use [`solve`](@ref).
+`x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
+square root of a rational number, factors over the rationals with that number added.
+When `i` is among the coefficients of `ex`, `extension = im` is the default. A tuple or
+a vector of such numbers is accepted too, `extension = (im,)`; for now it may hold one.
+
+```julia
+factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
+factor(x^2 + y^2; extension = im)           # (x - im*y)*(x + im*y)
+factor(x^4 + 1; extension = sqrt(Sym(2)))   # (x^2 + sqrt(2)*x + 1)*(x^2 - sqrt(2)*x + 1)
+factor(x^2 + 2im*x - 1)                     # (x + im)^2: i is a coefficient
+factor(x^2 - 2; extension = im)             # x^2 - 2: √2 is not in ℚ(i)
+```
+
+For all the roots in ℂ use [`solve`](@ref).
 
 `factor` is Primes.jl's function, so loading both packages leaves one `factor`: for a
 Julia integer it is Primes' prime factorization (`factor(12)` is `2^2 * 3`), while an
@@ -73,12 +86,23 @@ function _factor_poly(p::Poly{SymNumber}; gcd_method::Symbol = :auto)
     unit, out
 end
 
-function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing)::Sym
+function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension = nothing)::Sym
     if assume !== nothing
         A = something(_assumptions(assume), Assumptions())
         ex = _split_radicals(_refine(ex, A), A; gcd_method)
     end
+    # over ℚ(α) when asked, and over ℚ(i) when i is among ex's coefficients
+    extension = _extension_single(extension)
+    extension === nothing || return _with_widening(_factor_ext, ex, extension; gcd_method)
+    _has_im_coefficient(ex) && return _with_widening(_factor_ext, ex, IM; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)
+end
+# i among the atoms of ex as a polynomial (not inside a function's argument)
+function _has_im_coefficient(ex::Sym)
+    has(ex, IM) || return false
+    n, d = numer_denom(ex)
+    atoms = Set{Sym}()
+    _poly_atoms!(atoms, n) && _poly_atoms!(atoms, d) && IM in atoms
 end
 
 # u^r (r a non-integer rational) with u a product, factored first, as Π fᵢ^r where valid
@@ -145,7 +169,7 @@ function _factor_sym(ex::Sym; gcd_method::Symbol = :auto)::Sym
 end
 # a number other than a Julia integer (whose `factor` is Primes', the prime
 # factorization; see `SymJ.factorint`) is its own factorization
-factor(x::Number; gcd_method::Symbol = :auto) = Sym(x)
+factor(x::Number; gcd_method::Symbol = :auto, extension = nothing) = Sym(x)
 
 # (off for simplify's factoring candidate: C₁eˣ + C₂e²ˣ is no simpler as (C₁ + C₂eˣ)eˣ)
 const _FACTOR_EXPS = ScopedValue(true)
