@@ -10,14 +10,13 @@
 # N(p) = p p̄ is free of t, and dividing by c is multiplying by c̄ and dividing by N(c)
 # over ℚ. In general the inverse of an element of K is a linear system over ℚ, a
 # polynomial is divided by one with leading coefficient 1 term by term, and the norm is
-# the resultant in t with m.
+# the determinant of the multiplication by the polynomial.
 #
 # Factoring is Trager's method. For squarefree f, the variables are shifted, x_k → x_k -
 # s k α, until the norm g of the shifted f is squarefree over ℚ. Then g's irreducible
 # factors over ℚ (the existing factor) are the norms of f's irreducible factors over K,
 # and each of those is the gcd over K of the shifted f with a factor of g, shifted back.
-# The gcd over K is computed from its images modulo primes for a quadratic m
-# (_kgcd_modular), and by a remainder sequence otherwise.
+# The gcd over K is computed from its images modulo primes (_kgcd_modular).
 
 struct _Ext
     G::Vector{Sym}             # the generators: x_1, …, x_n, t
@@ -40,7 +39,49 @@ _kred(E::_Ext, p::Poly) = iszero(p) ? p : divrem(p, E.T)[2]
 _kmul(E::_Ext, a::Poly, b::Poly) = _kred(E, a * b)
 _kconj(E::_Ext, a::Poly) = a - Poly{SymNumber}(Sym(2), E.G) * E.t * diff(a, E.G[E.ti])
 # the norm, up to sign: free of t
-_knorm(E::_Ext, a::Poly) = E.conj ? _kmul(E, a, _kconj(E, a)) : _resultant_poly(a, E.T, E.G[E.ti])
+_knorm(E::_Ext, a::Poly) = E.conj ? _kmul(E, a, _kconj(E, a)) : _knorm_det(E, a)
+
+# p's coefficients at 1, t, …, t^(n-1): polynomials free of t
+function _ktcoeffs(E::_Ext, p::Poly{C}) where {C}
+    ng = length(p.gens)
+    clear = ~(eltype(p.monos)(_fieldmask(p.layout, E.ti)) << _shift(p.layout, ng, E.ti))
+    ms = [eltype(p.monos)[] for _ in 1:E.n]
+    cs = [C[] for _ in 1:E.n]
+    for (m, c) in zip(p.monos, p.coefs)
+        k = _exponent(m, p.layout, ng, E.ti) + 1
+        push!(ms[k], m & clear)
+        push!(cs[k], c)
+    end
+    [Poly{C}(p.gens, p.layout, ms[k], cs[k]) for k in 1:E.n]
+end
+# the norm of a: the determinant of the multiplication by a on K[X]'s basis 1, t, …,
+# t^(n-1) (the columns are a, a t, …), by fraction-free elimination. (The resultant of a
+# and m in t is the same polynomial, but resultant's methods are made for two large
+# polynomials: minutes here.)
+function _knorm_det(E::_Ext, a::Poly{C}) where {C}
+    n = E.n
+    M = Matrix{Poly{C}}(undef, n, n)
+    at = a
+    for j in 1:n
+        M[:, j] = _ktcoeffs(E, at)
+        j < n && (at = _kmul(E, at, E.t))
+    end
+    prev, neg = one(a), false
+    for k in 1:(n-1)
+        _check_deadline()
+        if iszero(M[k, k])
+            i = findfirst(i -> !iszero(M[i, k]), (k+1):n)
+            i === nothing && return zero(a)
+            M[[k, k + i], :] = M[[k + i, k], :]
+            neg = !neg
+        end
+        for i in (k+1):n, j in (k+1):n
+            M[i, j] = divexact(M[i, j] * M[k, k] - M[i, k] * M[k, j], prev)
+        end
+        prev = M[k, k]
+    end
+    neg ? -M[n, n] : M[n, n]
+end
 function _kdiv(E::_Ext, a::Poly, c::Poly)
     E.conj && return divexact(_kmul(E, a, _kconj(E, c)), _knorm(E, c))
     _kisconst(E, c) && return _kmul(E, a, _kinv(E, c))
@@ -64,6 +105,14 @@ function _kvec(E::_Ext, c::Poly)
     v = zeros(Rational{BigInt}, E.n)
     for (m, q) in zip(c.monos, c.coefs)
         v[_exponent(m, c.layout, length(c.gens), E.ti)+1] = _numerator(q) // _denominator(q)
+    end
+    v
+end
+# m's coefficients, the constant first (the last 1)
+function _kvec_T(E::_Ext)
+    v = zeros(SymNumber, E.n + 1)
+    for (m, q) in zip(E.T.monos, E.T.coefs)
+        v[_exponent(m, E.T.layout, length(E.T.gens), E.ti)+1] = q
     end
     v
 end
@@ -154,18 +203,19 @@ function _kprem(E::_Ext, a::Poly, b::Poly, i::Int)
     r
 end
 
-# gcd in K[X], normalized (_knormal), by images modulo primes. For a prime p with r² ≡ d,
-# α ↦ r and α ↦ -r map K[X] onto Z_p[X] twice, and the gcd's two images are ordinary gcds
-# modulo p: modgcd.jl's _pgcd (Brown's algorithm, or Zippel's sparse interpolation). With
-# the gcd's leading coefficient 1 in K, a coefficient a + bα has the images a ± br, which
-# give a and b modulo p; the Chinese remainder theorem over several primes and rational
+# gcd in K[X], normalized (_knormal), by images modulo primes. For a prime p where m has
+# n = deg m distinct roots r_1, …, r_n, the maps α ↦ r_j take K[X] onto Z_p[X] n times,
+# and the gcd's images are ordinary gcds modulo p: modgcd.jl's _pgcd (Brown's algorithm,
+# or Zippel's sparse interpolation). With the gcd's leading coefficient 1 in K, a
+# coefficient Σ c_k α^k has the images Σ c_k r_j^k, which give the c_k modulo p (a
+# Vandermonde system); the Chinese remainder theorem over several primes and rational
 # reconstruction give them in ℚ. The candidate is checked by division. (The remainder
 # sequence took over a minute from three variables on; these take milliseconds.)
 function _kgcd(E::_Ext, a::Poly, b::Poly)
     iszero(a) && return _knormal(E, b)
     iszero(b) && return _knormal(E, a)
     (_kisconst(E, a) || _kisconst(E, b)) && return one(a)
-    g = E.conj ? _kgcd_modular(E, a, b) : nothing
+    g = _kgcd_modular(E, a, b)
     g === nothing ? _kgcd_prs(E, a, b) : g
 end
 
@@ -182,91 +232,133 @@ function _rational_reconstruct(x::BigInt, M::BigInt)
     t1 < 0 ? (-r1) // (-t1) : r1 // t1
 end
 
-# a square root of a modulo the odd prime p (Tonelli–Shanks), or nothing
-function _sqrtmod(a::Int, p::Int)
-    a == 0 && return 0
-    powermod(a, (p - 1) >> 1, p) == 1 || return nothing
-    p % 4 == 3 && return powermod(a, (p + 1) >> 2, p)
-    q, s = p - 1, 0
-    while iseven(q); q >>= 1; s += 1; end
-    z = 2
-    while powermod(z, (p - 1) >> 1, p) != p - 1; z += 1; end
-    m, c, t, r = s, powermod(z, q, p), powermod(a, q, p), powermod(a, (q + 1) >> 1, p)
-    while t != 1
-        i, u = 0, t
-        while u != 1; u = _mulmod(u, u, p); i += 1; end
-        bb = powermod(c, 1 << (m - i - 1), p)
-        m, c = i, _mulmod(bb, bb, p)
-        t, r = _mulmod(t, c, p), _mulmod(r, bb, p)
-    end
-    r
+# a rational number modulo p (p not dividing its denominator)
+_modq(c::SymNumber, p::Int) = Int(mod(mod(_numerator(c), p) * invmod(mod(_denominator(c), p), p), p))
+
+# the roots modulo p of the monic f (coefficients modulo p, the constant first) when it
+# has deg f distinct ones, or nothing: f divides x^p - x exactly then
+function _roots_if_split(f::Vector{Int}, p::Int)
+    x = Int[0, 1]
+    isempty(_usub(_upowmod(x, p, f, p), _udivrem(x, f, p)[2], p)) || return nothing
+    Int[_submod(0, g[1], p) for g in _edf(f, 1, p)]
 end
 
-function _kgcd_modular(E::_Ext, a::Poly, b::Poly; maxprimes::Int = 60)
-    a, b = _integer_scaled(a), _integer_scaled(b)
-    tsym = E.G[E.ti]
-    d = -E.T.coefs[end]                                  # T = t² - d
-    dn, dd = big(_numerator(d)), big(_denominator(d))
-    parts(p) = (B = diff(p, tsym); (p - E.t * B, B))     # p = A + tB
-    (aA, aB), (bA, bB) = parts(a), parts(b)
-    at(A, B, r) = A + Poly{SymNumber}(Sym(r), E.G) * B
-    # primes must keep the leading coefficients: not divide their norms
-    nl(p) = (c = _knorm(E, _klead(E, p)).coefs[1]; big(_numerator(c)))
-    na, nb = nl(a), nl(b)
-    W = Nothing
-    Am, Ac, Bm, Bc = nothing, BigInt[], nothing, BigInt[]
+# the inverse modulo p of the Vandermonde matrix V[j, k] = r_j^(k-1)
+function _vandermonde_inv(rs::Vector{Int}, p::Int)
+    n = length(rs)
+    M = zeros(Int, n, 2n)
+    for j in 1:n
+        M[j, n+j] = 1
+        for k in 1:n
+            M[j, k] = powermod(rs[j], k - 1, p)
+        end
+    end
+    for c in 1:n
+        k = findfirst(i -> M[i, c] != 0, c:n) + c - 1
+        k == c || (M[[c, k], :] = M[[k, c], :])
+        w = invmod(M[c, c], p)
+        for l in 1:2n; M[c, l] = _mulmod(M[c, l], w, p); end
+        for i in 1:n
+            (i == c || M[i, c] == 0) && continue
+            u = M[i, c]
+            for l in 1:2n; M[i, l] = _submod(M[i, l], _mulmod(u, M[c, l], p), p); end
+        end
+    end
+    M[:, (n+1):2n]
+end
+
+# the image of P (integer coefficients) modulo p with t ↦ r: the terms that differ only
+# in t are neighbours, t being the last generator
+function _mp_at(P::Poly{SymNumber}, ti::Int, r::Int, p::Int)
+    n = length(P.gens)
+    clear = ~(eltype(P.monos)(_fieldmask(P.layout, ti)) << _shift(P.layout, n, ti))
+    monos, coefs = eltype(P.monos)[], Int[]
+    k = 1
+    while k <= length(P.monos)
+        m0, acc = P.monos[k] & clear, 0
+        while k <= length(P.monos) && P.monos[k] & clear == m0
+            e = _exponent(P.monos[k], P.layout, n, ti)
+            acc = _addmod(acc, _mulmod(_modq(P.coefs[k], p), powermod(r, e, p), p), p)
+            k += 1
+        end
+        acc == 0 || (push!(monos, m0); push!(coefs, acc))
+    end
+    _MP(monos, coefs)
+end
+
+function _kgcd_modular(E::_Ext, a::Poly, b::Poly; maxprimes::Int = 60, maxtried::Int = 20_000)
+    a, b = _unify(_integer_scaled(a), _integer_scaled(b))
+    n, ng, ti = E.n, length(a.gens), E.ti
+    mT = _kvec_T(E)                                       # m's coefficients, the constant first
+    clear = ~(eltype(a.monos)(_fieldmask(a.layout, ti)) << _shift(a.layout, ng, ti))
+    la, lb = a.monos[1] & clear, b.monos[1] & clear       # the leading monomials in the x_k
+    sparse = _use_zippel(a, b)
+    Hm = [eltype(a.monos)[] for _ in 1:n]                 # the gcd's part at t^(k-1): monomials,
+    Hc = [BigInt[] for _ in 1:n]                          # and coefficients modulo M
     M = big(1)
     lmH = nothing
     p = _MODPRIME_START + 1
     used, tried = 0, 0
-    sparse = nothing
     while used < maxprimes
         _check_deadline()
         p = _prevprime(p)
-        (tried += 1) > 40 * maxprimes && break
-        (mod(dn, p) == 0 || mod(dd, p) == 0 || mod(na, p) == 0 || mod(nb, p) == 0) && continue
-        dp = Int(mod(dn * invmod(dd, p), p))
-        r = _sqrtmod(dp, p)
-        r === nothing && continue                        # d is no square modulo p
-        Cs = map((r, p - r)) do s
-            fa, fb = _unify(at(aA, aB, s), at(bA, bB, s))
-            sparse === nothing && (sparse = _use_zippel(fa, fb))
-            fa, _pgcd(_mp_from(fa, p), _mp_from(fb, p), _Ctx(fa.layout, length(fa.gens), p, sparse::Bool))
+        (tried += 1) > maxtried && break
+        any(c -> mod(_denominator(c), p) == 0, mT) && continue
+        rs = _roots_if_split(Int[_modq(c, p) for c in mT], p)
+        rs === nothing && continue
+        ctx = _Ctx(a.layout, ng, p, sparse)
+        Cs = _MP{eltype(a.monos)}[]
+        ok = true
+        for r in rs
+            fa, fb = _mp_at(a, ti, r, p), _mp_at(b, ti, r, p)
+            # (a leading coefficient that vanishes at this root: another prime)
+            if _mpiszero(fa) || _mpiszero(fb) || fa.monos[1] != la || fb.monos[1] != lb
+                ok = false
+                break
+            end
+            push!(Cs, _pgcd(fa, fb, ctx))
         end
-        ref, Cp, Cm = Cs[1][1], Cs[1][2], Cs[2][2]
-        (Cp.monos[1] == 0 || Cm.monos[1] == 0) && return one(a)      # a lucky image is never too small
-        Cp.monos[1] == Cm.monos[1] || continue                        # unlucky in one of the two
-        lm = Cp.monos[1]
+        ok || continue
+        any(C -> C.monos[1] == 0, Cs) && return one(a)                # a lucky image is never too small
+        lm = Cs[1].monos[1]
+        all(C -> C.monos[1] == lm, Cs) || continue                    # unlucky at one of the roots
         lmH !== nothing && lm > lmH && continue                       # unlucky prime
-        # a = (c₊ + c₋)/2, b = (c₊ - c₋)/(2r), monomial by monomial
-        i2, i2r = invmod(2, p), invmod(_mulmod(2, r, p), p)
-        cm = Dict(zip(Cm.monos, Cm.coefs))
-        cp = Dict(zip(Cp.monos, Cp.coefs))
-        ms = sort!(collect(union(keys(cp), keys(cm))); rev = true)
-        Ma, Mb = eltype(ms)[], eltype(ms)[]
-        ca, cb = Int[], Int[]
+        # the coordinates on 1, t, …, t^(n-1), monomial by monomial
+        Vi = _vandermonde_inv(rs, p)
+        ds = [Dict(zip(C.monos, C.coefs)) for C in Cs]
+        ms = sort!(collect(reduce(union, (keys(d) for d in ds))); rev = true)
+        Pm = [eltype(ms)[] for _ in 1:n]
+        Pc = [Int[] for _ in 1:n]
+        v = zeros(Int, n)
         for m in ms
-            u, v = get(cp, m, 0), get(cm, m, 0)
-            x, y = _mulmod(_addmod(u, v, p), i2, p), _mulmod(_submod(u, v, p), i2r, p)
-            x == 0 || (push!(Ma, m); push!(ca, x))
-            y == 0 || (push!(Mb, m); push!(cb, y))
+            for j in 1:n; v[j] = get(ds[j], m, 0); end
+            for k in 1:n
+                c = 0
+                for j in 1:n; c = _addmod(c, _mulmod(Vi[k, j], v[j], p), p); end
+                c == 0 || (push!(Pm[k], m); push!(Pc[k], c))
+            end
         end
         if lmH === nothing || lm < lmH                                # the first prime, or the earlier ones unlucky
-            Am, Ac, Bm, Bc = Ma, BigInt.(ca), Mb, BigInt.(cb)
+            for k in 1:n; Hm[k], Hc[k] = Pm[k], BigInt.(Pc[k]); end
             M, lmH = big(p), lm
         else
-            Am, Ac, M2 = _crt(Am, Ac, M, _MP(Ma, ca), p)
-            Bm, Bc, _ = _crt(Bm, Bc, M, _MP(Mb, cb), p)
+            M2 = M
+            for k in 1:n; Hm[k], Hc[k], M2 = _crt(Hm[k], Hc[k], M, _MP(Pm[k], Pc[k]), p); end
             M = M2
         end
         used += 1
-        ra = [_rational_reconstruct(mod(c, M), M) for c in Ac]
-        any(isnothing, ra) && continue
-        rb = [_rational_reconstruct(mod(c, M), M) for c in Bc]
-        any(isnothing, rb) && continue
-        PA = _sorted_poly(ref.gens, ref.layout, copy(Am), SymNumber[SymNumber(q) for q in ra])
-        PB = _sorted_poly(ref.gens, ref.layout, copy(Bm), SymNumber[SymNumber(q) for q in rb])
-        g = _knormal(E, PA + E.t * PB)
+        g = zero(a)
+        for k in 1:n
+            rc = [_rational_reconstruct(mod(c, M), M) for c in Hc[k]]
+            if any(isnothing, rc)
+                g = nothing
+                break
+            end
+            Pk = _sorted_poly(a.gens, a.layout, copy(Hm[k]), SymNumber[SymNumber(q) for q in rc])
+            g += k == 1 ? Pk : Pk * E.t^(k - 1)
+        end
+        g === nothing && continue
+        g = _knormal(E, g)
         _kdivides(E, a, g)[1] && _kdivides(E, b, g)[1] && return g
     end
     nothing

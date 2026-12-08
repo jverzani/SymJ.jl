@@ -597,9 +597,17 @@ end
     r5 = factor(e5)
     @test count(a -> SymJ._hassymbol(a), r5.args) == 3
     @test back(r5, e5)
-    # square roots modulo a prime, and a rational number from its residue
-    @test all(p -> all(a -> (r = SymJ._sqrtmod(a, p); r === nothing ? powermod(a, (p - 1) ÷ 2, p) != 1 : mod(widemul(r, r), p) == a), 1:12),
-              (13, 17, 97, 2147483629, 2147483587))
+    # the roots of a polynomial that splits modulo a prime, and a rational number from
+    # its residue
+    @test sort(SymJ._roots_if_split([1, 0, 1], 13)) == [5, 8]                # x² + 1
+    @test SymJ._roots_if_split([1, 0, 1], 7) === nothing
+    @test sort(SymJ._roots_if_split([29, 0, 0, 1], 31)) == [4, 7, 20]        # x³ - 2
+    @test SymJ._roots_if_split([5, 0, 0, 1], 7) === nothing                  # x³ - 2: irreducible mod 7
+    @test SymJ._roots_if_split([1, 2, 1], 13) === nothing                    # (x + 1)²: a double root
+    @test all(r -> mod(r^2 + 1, 2147483629) == 0, SymJ._roots_if_split([1, 0, 1], 2147483629))
+    let V = [powermod(r, k, 31) for r in [4, 7, 20], k in 0:2]
+        @test mod.(SymJ._vandermonde_inv([4, 7, 20], 31) * V, 31) == [1 0 0; 0 1 0; 0 0 1]
+    end
     @test SymJ._rational_reconstruct(mod(big(22) * invmod(big(7), big(2147483629)), big(2147483629)), big(2147483629)) == 22 // 7
     @test SymJ._rational_reconstruct(big(5), big(7)) === nothing
     @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
@@ -674,6 +682,20 @@ end
     @test fac(E8, x^2 - 2)[1] == [1, 1]
     @test fac(E8, x^2 + y^2)[1] == [1, 1]
     @test fac(E8, x^2 - 3)[1] == [1]
+    # more variables (the gcd from images modulo primes where the minimal polynomial has
+    # all its roots, and the norm as a determinant: over a minute each by a remainder
+    # sequence and a resultant)
+    E4 = SymJ._Ext([x, y, z, ft], num([1, 0, 0, 0, 1]))
+    n8 = SymJ.resultant(x^2 + ft * y * x + z + ft, ft^4 + 1, ft)
+    @test fac(E4, n8)[1] == [1, 1, 1, 1]
+    @test pol(E4, x^2 + ft * y * x + z + ft) in fac(E4, n8)[2]
+    E3 = SymJ._Ext([x, y, z, ft], num([-2, 0, 0, 1]))
+    n3 = SymJ.resultant(x + ft * y + z + 1, ft^3 - 2, ft) * SymJ.resultant(x * y + ft^2 * z + 1, ft^3 - 2, ft)
+    @test fac(E3, n3)[1] == [1, 1, 1, 1]
+    a3, b3 = pol(E3, (x + ft * y + z) * (x^2 - ft * z + y)), pol(E3, (x + ft * y + z) * (y * z + ft^2 * x + 1))
+    @test SymJ._kgcd_modular(E3, a3, b3) == SymJ._knormal(E3, pol(E3, x + ft * y + z))
+    @test SymJ._kgcd_prs(E3, a3, b3) == SymJ._knormal(E3, pol(E3, x + ft * y + z))
+    @test SymJ._knorm(E3, pol(E3, x + ft * y)) == Poly{SymNumber}(x^3 + 2y^3, E3.G)
     Ec = SymJ._Ext([x, y, ft], num([-1, -1, 0, 1]))              # t³ - t - 1
     @test fac(Ec, x^3 - x - 1)[1] == [1, 1]
     @test fac(Ec, x^3 - x * y^2 - y^3)[1] == [1, 1]
