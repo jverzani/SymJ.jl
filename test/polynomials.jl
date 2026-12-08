@@ -550,6 +550,47 @@ end
     @test_throws ArgumentError apart(x / y)                         # two symbols: give x
 end
 
+@testset "factor over a quadratic extension" begin
+    s2 = sqrt(Sym(2))
+    back(r, e) = iszero(expand(r - e))
+    # ℚ(i)
+    @test factor(x^2 + 1; extension = im) == (x + IM) * (x - IM)
+    @test factor(x^2 + 1; extension = IM) == (x + IM) * (x - IM)
+    @test factor(x^2 + y^2; extension = im) == (x - IM * y) * (x + IM * y)
+    @test factor(2x^2 + 2; extension = im) == 2 * ((x + IM) * (x - IM))
+    @test factor(x^4 + 4; extension = im) == (x + IM + 1) * (x + IM - 1) * (x - IM + 1) * (x - IM - 1)
+    @test factor(x^4 + 1; extension = im) == (x^2 + IM) * (x^2 - IM)
+    @test factor((x^2 + 1) / (x^2 + 4); extension = im) == (x + IM) * (x - IM) / ((x + 2IM) * (x - 2IM))
+    # irreducible there: unchanged
+    @test factor(x^2 - 2; extension = im) == x^2 - 2
+    @test factor(x^2 + y^2 + z^2; extension = im) == x^2 + y^2 + z^2
+    @test factor(x^3 - 1; extension = im) == (x - 1) * (x^2 + x + 1)
+    # i among the coefficients: over ℚ(i) without being asked
+    @test factor(x^2 + 2IM * x - 1) == (x + IM)^2
+    @test factor(x^2 - 2IM) == (x + IM + 1) * (x - IM - 1)
+    @test factor(IM * x^2 + IM) == IM * ((x + IM) * (x - IM))
+    e4 = expand((x + IM * y)^2 * (x - 2IM) * (3x + y + 1))                 # a factor free of y
+    @test factor(e4) == (3x + y + 1) * (x + IM * y)^2 * (x - 2IM)
+    @test factor(x^2 + 1) == x^2 + 1                                       # no i: over ℚ
+    @test factor(exp(IM * x)^2 - 1) == (exp(IM * x) - 1) * (exp(IM * x) + 1)   # i inside a function only
+    # real quadratic extensions
+    @test factor(x^2 - 2; extension = s2) == (x + s2) * (x - s2)
+    @test factor(x^4 + 1; extension = s2) == (x^2 + s2 * x + 1) * (x^2 - s2 * x + 1)
+    @test factor(x^4 - 4; extension = s2) == (x + s2) * (x - s2) * (x^2 + 2)
+    r3 = factor(x^2 + x + 1; extension = sqrt(Sym(-3)))
+    @test r3.kind == SymJ.MUL
+    @test back(r3, x^2 + x + 1)
+    # other atoms are variables
+    @test factor(sin(x)^2 + 1; extension = im) == (sin(x) - IM) * (sin(x) + IM)
+    # three variables, checked by expanding
+    e3 = expand((x + IM * y + z) * (x - IM * y + z) * (x * z - 2IM))
+    @test back(factor(e3), e3)
+    @test length(factor(e3).args) == 3
+    @test_throws ArgumentError factor(x^2 + 1; extension = Sym(2)^(Sym(1) // 3))
+    @test_throws ArgumentError factor(x^2 + 1; extension = 2)
+    @test factor(Sym(0); extension = im) == 0
+end
+
 @testset "RatFun" begin
     R = SymJ.RatFun
     P(e) = Poly(e, x, y)
