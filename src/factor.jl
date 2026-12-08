@@ -310,6 +310,7 @@ function _choose_prime(f::Vector{BigInt})
     best = nothing
     tried = 0
     for p in _FACTOR_PRIMES
+        _check_deadline()
         mod(f[end], p) == 0 && continue
         fp = _umonic(_utrim!(Int[mod(c, p) for c in f]), p)
         _udeg(_ugcd(fp, _uderiv(fp, p), p)) == 0 || continue
@@ -350,6 +351,7 @@ _umulmod(a::Vector{Int}, b::Vector{Int}, m::Vector{Int}, p::Int) = _udivrem(_umu
 function _upowmod(a::Vector{Int}, e::Integer, m::Vector{Int}, p::Int)
     r, b = Int[1], _udivrem(a, m, p)[2]
     while e > 0
+        _check_deadline()
         isodd(e) && (r = _umulmod(r, b, m, p))
         e >>= 1
         e > 0 && (b = _umulmod(b, b, m, p))
@@ -379,6 +381,7 @@ function _ddf(f::Vector{Int}, p::Int)
     w = Int[0, 1]                         # x
     d = 0
     while 2 * (d + 1) <= _udeg(f)
+        _check_deadline()
         d += 1
         w = _upowmod(w, p, f, p)
         g = _ugcd(_usub(w, Int[0, 1], p), f, p)
@@ -407,6 +410,7 @@ function _edf(g::Vector{Int}, d::Int, p::Int, rng = _XorShift(0x9e3779b97f4a7c15
     _udeg(g) == d && return [g]
     e = (big(p)^d - 1) ÷ 2
     while true
+        _check_deadline()
         a = _utrim!(Int[Int(_next!(rng) % UInt64(p)) for _ in 1:_udeg(g)])
         _udeg(a) < 1 && continue
         h = _ugcd(a, g, p)
@@ -430,8 +434,11 @@ _zsym(a::Vector{BigInt}, m::BigInt) = _ztrim!(BigInt[(r = mod(c, m); r > m >> 1 
 function _zmul(a::Vector{BigInt}, b::Vector{BigInt})
     (isempty(a) || isempty(b)) && return BigInt[]
     r = zeros(BigInt, length(a) + length(b) - 1)
-    for i in eachindex(a), j in eachindex(b)
-        r[i+j-1] += a[i] * b[j]
+    for i in eachindex(a)
+        _check_deadline()               # (a row of big-integer products: SymJ's time limit)
+        for j in eachindex(b)
+            r[i+j-1] += a[i] * b[j]
+        end
     end
     _ztrim!(r)
 end
@@ -454,6 +461,7 @@ function _zdivexact(a::Vector{BigInt}, b::Vector{BigInt})
     length(r) - 1 < db && return isempty(r) ? BigInt[] : nothing
     q = zeros(BigInt, length(r) - db)
     for i in (length(r) - 1):-1:db
+        _check_deadline()
         c, rem_ = divrem(r[i+1], b[end])
         iszero(rem_) || return nothing
         q[i-db+1] = c
@@ -482,6 +490,7 @@ function _hensel2(F::Vector{BigInt}, g::Vector{BigInt}, h::Vector{BigInt}, p::In
     _, s, t = _uxgcd(gp, hp, p)
     pj = big(p)
     for _ in 1:(k - 1)
+        _check_deadline()
         e = _zmod(_zsub(F, _zmul(g, h)), M)
         ep = _utrim!(Int[mod(c ÷ pj, p) for c in e])
         if !isempty(ep)
@@ -548,6 +557,7 @@ function _recombine(f::Vector{BigInt}, lifted::Vector{Vector{BigInt}}, M::BigInt
     while 2s <= length(rest)
         found = false
         for S in _subsets(length(rest), s)
+            _check_deadline()
             cand = BigInt[f[end]]
             for i in S
                 cand = _zmod(_zmul(cand, lifted[rest[i]]), M)
