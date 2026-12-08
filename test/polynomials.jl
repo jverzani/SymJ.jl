@@ -145,6 +145,9 @@
     @test 0 < SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100) <= 100
     @test SymJ.with_time_limit(SymJ.time_remaining_before_limit, 0) == 0
     @test SymJ.with_time_limit(() -> SymJ.with_time_limit(SymJ.time_remaining_before_limit, 100), 5) <= 5  # the earlier one
+    # univariate factoring (prime choice, Hensel lifting, recombination, van Hoeij) checks it too:
+    # factor(e^512 - 3^400) ran 278 s under a 1 s limit (SymJOSR)
+    @test_throws TL SymJ.with_time_limit(() -> factor(g[1]^64 - big(3)^50), 0)
     # expand of a polynomial with numeric coefficients (through Poly's multinomial power)
     @test_throws TL SymJ.with_time_limit(() -> expand((g[1] + g[2] + g[3] + g[4] + g[5] + g[6] + 7)^12), 0)
     # a single-term argument: no algorithm

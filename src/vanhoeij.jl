@@ -80,6 +80,7 @@ function _lll(b0::Vector{Vector{BigInt}})
     kmax = 1
     k = 2
     while k <= n
+        _check_deadline()
         if k > kmax
             kmax = k
             gs!(k)
@@ -104,6 +105,7 @@ function _power_sums(g::Vector{BigInt}, N::Int, M::BigInt)
     c(i) = g[i+1]                                   # coefficient of x^i
     P = zeros(BigInt, N)
     for j in 1:N
+        _check_deadline()
         s = big(0)
         for i in 1:min(j - 1, d)
             s += c(d - i) * P[j-i]
@@ -145,6 +147,7 @@ function _vanhoeij(f::Vector{BigInt}, modfacs::Vector{Vector{Int}}, p::Int)
     T(j) = n * (abs(ℓ) * R)^j
     N = 1
     while N <= 2n
+        _check_deadline()
         Ds = [max(big(1), cld(T(j), r)) for j in 1:N]
         # precision: M well beyond D_j 2^(r+N) so that wrong combinations stand out
         need = maximum(Ds) * big(2)^(r + N + 20)
