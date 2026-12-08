@@ -314,7 +314,9 @@ function _factor_ext(ex::Sym, ext; gcd_method::Symbol = :auto)::Sym
     atoms = Set{Sym}()
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, dn)) || return ex
     delete!(atoms, α)
-    as = sort!(collect(atoms); lt = _lt, rev = true)     # (the leading variable the one printed first: x + im*y)
+    # (the leading variable the one printed first, x + im*y; not _lt's order, which is by
+    # hash and differs between Julia versions, and here the factors depend on it)
+    as = _display_sort(collect(atoms))
     ys = Sym[Sym(Symbol("_fx", k)) for k in eachindex(as)]
     t = Sym(:_fxt)
     D = Dict{Sym,Sym}(a => y for (a, y) in zip(as, ys))
