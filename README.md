@@ -56,12 +56,24 @@ The development of SymJ was greatly aided by a review of the large issue tracker
 
 ## Notes on Julia versions
 
+SymJ works on Julia 1.12 and later, but the experience differs by version. Times are rough, from one machine:
+
+| Julia version           | Load time | Precompile time | REPL Ctrl-R freeze |
+|:------------------------|:----------|:----------------|:-------------------|
+| 1.12                    | ~1 s      | ~10 min         | no                 |
+| 1.13.0 – 1.13.4         | 3–5 s     | ~4 min          | yes, see below     |
+| 1.13.5 (expected)       | 3–5 s     | ~4 min          | fixed              |
+| 1.14.0-beta1 and before | ~0.5 s    | ~3 min          | yes, see below     |
+| 1.14.0-beta2 and later  | ~0.5 s    | ~3 min          | fixed              |
+
+Precompilation is slow because of the volume of code, and because SymJ's methods call one another in one large cycle. While precompiling, Julia may print a notice that inference is "exceeding 2501 frames (may be slow)". It is harmless.
+
 > [!WARNING]
-> **Using SymJ at the REPL on Julia 1.13: Ctrl-R can freeze the session.**
+> **Ctrl-R can freeze the REPL on the versions marked above.**
 >
-> As you type a function call, the REPL works out a hint by type-inferring the arguments typed so far, on a background thread. For SymJ expressions, whose methods call one another in one large cycle, this inference can run for many minutes. The history search (Ctrl-R) added in Julia 1.13 waits for that same thread, so the REPL stops responding. See [JuliaLang/julia#65220](https://github.com/JuliaLang/julia/issues/65220).
+> As you type a function call, the REPL works out a hint by type-inferring the arguments typed so far, on a background thread. For SymJ expressions this inference can run for many minutes. The history search (Ctrl-R) added in Julia 1.13 waits for that same thread, so the REPL stops responding. See [JuliaLang/julia#65220](https://github.com/JuliaLang/julia/issues/65220).
 >
-> Either workaround avoids the freeze:
+> Either workaround avoids the freeze; set it before starting Julia:
 >
 > * Start Julia with at least two threads, so the history search has a free one: `julia -t 2`, or set `JULIA_NUM_THREADS=2`.
 > * Turn off REPL hints by adding this line to `~/.julia/config/startup.jl`:
@@ -69,8 +81,3 @@ The development of SymJ was greatly aided by a review of the large issue tracker
 >   ```julia
 >   atreplinit(repl -> repl.options.hint_tab_completes = false)
 >   ```
-
-> [!NOTE]
-> **SymJ is best on Julia 1.14.**
->
-> SymJ works on Julia 1.12 and later. On Julia 1.14 (measured on 1.14.0-beta2) it loads in about half a second, against several seconds on Julia 1.13 and about a second on 1.12, and it precompiles faster than on either earlier version.
