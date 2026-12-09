@@ -41,7 +41,25 @@ From degree five, it is possible there are no roots in
 radicals. Those of special forms, such as `x^5 ~ 2`, are still solved
 exactly by `solve`.
 
-When exact roots aren't identifiable, `SymJ.fsolve` finds the
+Otherwise, up to degree 16, `solve` describes each root of an
+irreducible factor with rational coefficients by a `SymJ.RootOf` object:
+the polynomial (in the placeholder `_Z`) and an index. The real roots
+are numbered first, in increasing order:
+
+```@example tut
+r = solve(x^5 - x + 1 ~ 0, x)
+```
+
+Such a root is exact, a description rather than an approximation.
+A numeric value comes from `SymJ.N` (or `SymJ.evalf`, for more digits):
+
+```@example tut
+SymJ.N(r[1])
+```
+
+(Above degree 16, or with symbolic coefficients, `solve` gives an error.)
+
+`SymJ.fsolve` finds the
 roots numerically, the real ones by default (with `domain = ℂ` all of them):
 
 ```@example tut

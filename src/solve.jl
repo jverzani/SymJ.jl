@@ -7,14 +7,15 @@
 # coefficients) and each irreducible factor solved:
 #   degree 1 and 2: the usual formulas; a xⁿ + b: (-b/a)^(1/n) (-1)^(2k/n);
 #   degree 3: Cardano; degree 4: Ferrari (biquadratic ones as quadratics in x²);
-#   degree ≥ 5 with numeric coefficients, in no special form: an error pointing to
-#   SymJ.fsolve for a solve the user called; numeric roots (Aberth's iteration) for
+#   degree ≥ 5 with numeric coefficients, in no special form: RootOf objects for a
+#   solve the user called; numeric roots (Aberth's iteration) for
 #   SymJ's own uses (eigenvalues, dsolve, fsolve's polynomial systems): _SOLVE_STRICT.
 
 import CommonSolve: solve
 
 # a solve called by the user is exact or an error: an irreducible factor of degree ≥ 5
-# that it finds no roots in radicals for is an error pointing to fsolve (decided 2026-11-15); inside
+# that it finds no roots in radicals for gives its roots as RootOf objects (an error
+# pointing to fsolve until RootOf; decided 2026-11-15, changed 2026-12-08); inside
 # SymJ (eigenvalues, dsolve, fsolve's polynomial systems) its roots are numeric. nothing:
 # not inside a solve; true: the user's; false: numeric roots asked for.
 const _SOLVE_STRICT = ScopedValue{Union{Nothing,Bool}}(nothing)
@@ -26,9 +27,12 @@ The solutions of the equation `eq` (written with `~`, e.g. `x^2 ~ 4`) for `x`, a
 vector of distinct expressions. The equation must be polynomial or rational in `x`;
 its coefficients may involve other symbols. Solutions are exact through
 degree 4 and for equations that factor into such pieces (and for higher degrees in
-special forms: `a xⁿ + b`, cyclotomic polynomials, compositions); an irreducible factor
-of higher degree that `solve` finds no roots in radicals for is an error, as `solve` gives
-only exact solutions: [`SymJ.fsolve`](@ref) gives its roots numerically. (Most such
+special forms: `a xⁿ + b`, cyclotomic polynomials, compositions); for an irreducible factor
+of higher degree that `solve` finds no roots in radicals for, the solutions are its roots
+as [`SymJ.RootOf`](@ref) objects, `RootOf(_Z^5 - _Z - 1, 1)`: they say which root each is
+without approximating it, [`N`](@ref) gives their values, and [`SymJ.fsolve`](@ref)
+gives the roots numerically in the first place. Such a factor with symbols in its
+coefficients, or of degree above 16, is an error. (Most such
 factors have no roots in radicals. A quintic over the rationals that has them, its
 Galois group solvable, as `x^5 - 5x + 12`, gets them, through its Lagrange resolvents;
 they are large expressions.) Solutions are sorted, real
@@ -1818,6 +1822,15 @@ function _solve_irreducible(c::Vector{Sym}, f)
     if d == 5 && _SOLVE_STRICT[] === true
         r = _solvable_quintic(c)
         r === nothing || return r
+    end
+    # no roots in radicals found: for the user's solve, the roots as RootOf objects, which
+    # say which root each is without approximating it (N gives the values)
+    # (to degree 16: beyond, an answer of hundreds of RootOf objects, each checked in the
+    # equation, takes minutes (x^(543/100) + x^(222/100) = 50.33 is of degree 181 in
+    # x^(3/100)); the error below still points to fsolve)
+    if _SOLVE_STRICT[] === true && d <= 16 && all(ci -> ci.kind == NUMBER && isexact(ci.num), c)
+        q = _add_many(Sym[c[k] * _ROOTVAR^(k - 1) for k in eachindex(c)])
+        return Sym[RootOf(q, _ROOTVAR, k) for k in 1:d]
     end
     if _SOLVE_STRICT[] === true
         p = f === nothing ? _add_many(Sym[c[k] * Sym(:x)^(k - 1) for k in eachindex(c)]) : Sym(f)

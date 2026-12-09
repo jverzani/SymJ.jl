@@ -51,11 +51,21 @@
         @test length(r) == nroots
         @test satisfies(eq, r)
     end
-    # an irreducible quintic: no roots in radicals, an error; numeric roots from fsolve
-    @test_throws ArgumentError solve(x^5 - x - 1 ~ 0, x)
-    @test_throws ArgumentError solve((x^5 - x - 1) * (x - 2) ~ 0, x)
+    # an irreducible quintic: no roots in radicals; its roots as RootOf objects, which say
+    # which root each is (the real ones first), and numeric roots from N or fsolve
+    r5 = solve(x^5 - x - 1 ~ 0, x)
+    @test r5 == [SymJ.RootOf(x^5 - x - 1, x, k) for k in 1:5]
+    @test N(r5[1]) ≈ 1.1673039782614187
+    @test all(r -> abs(N(subs(x^5 - x - 1, x => r))) < 1e-12, r5)
+    @test solve((x^5 - x - 1) * (x - 2) ~ 0, x) == [r5[1], Sym(2), r5[2:5]...]
     @test length(SymJ.fsolve(x^5 - x - 1 ~ 0, x; domain = ℂ)) == 5
-    @test_throws ArgumentError solve(x^5 + x + 3 ~ 0, x)               # S₅ too
+    @test solve(x^5 + x + 3 ~ 0, x)[1] == SymJ.RootOf(x^5 + x + 3, x, 1)       # S₅ too
+    @test solve(x^6 + x + 1 ~ 0, x) == [SymJ.RootOf(x^6 + x + 1, x, k) for k in 1:6]
+    @test solve(x^16 - 2x - 2 ~ 0, x)[16] == SymJ.RootOf(x^16 - 2x - 2, x, 16)
+    @test_throws ArgumentError solve(x^17 - 2x - 2 ~ 0, x)                   # (above degree 16)
+    @test solve(x^5 - x - 1 ~ 0, x; assume = (x ∈ ℝ,)) == [r5[1]]
+    @test string(SymJ.solveset(x^5 - x - 1 ~ 0, x)) == "{RootOf(_Z^5 - _Z - 1, 1)}"
+    @test length(collect(SymJ.solveset(x^5 - x - 1 ~ 0, x; domain = ℂ))) == 5
     # a solvable quintic (Galois group in F₂₀): its roots in radicals, each one a root
     for f in (x^5 - 5x + 12, x^5 + 15x + 12, 2x^5 - 10x + 24, x^5 - 5x^3 + 5x - 3, x^5 - 10x^3 + 20x - 12)
         r = solve(f ~ 0, x)
@@ -309,8 +319,11 @@
         ds = solve(eqs, vs)
         @test length(ds) == n && all(d -> holds(eqs, d), ds)
     end
-    # a quintic in a system: no exact solutions, an error; fsolve's numeric ones
-    @test_throws ArgumentError solve([y ~ x^5 - x - 1, y ~ 0], [x, y])
+    # a quintic in a system: its roots as RootOf objects; fsolve's numeric ones
+    let ds5 = solve([y ~ x^5 - x - 1, y ~ 0], [x, y])
+        @test length(ds5) == 5
+        @test ds5[1][x] == SymJ.RootOf(x^5 - x - 1, x, 1)
+    end
     @test length(SymJ.fsolve([y ~ x^5 - x - 1, y ~ 0], [x, y]; domain = ℂ)) == 5
     @test_throws ArgumentError solve([sin(x) ~ y, x ~ y^2], [x, y])
     @test solve([1 / x ~ 1], [x]) == [Dict(x => 1)]
@@ -458,7 +471,8 @@
         @test length(r) == 1
         @test N(r[1]) ≈ 4.997466445630026
     end
-    # a high degree (u = x^(3/100): degree 181): no roots in radicals, an error; numeric
+    # a high degree (u = x^(3/100): degree 181): no roots in radicals, and too many for
+    # RootOf objects (to degree 16), an error; numeric
     # roots, not NaN, from fsolve
     @test_throws ArgumentError solve(x^(543 // 100) + x^(222 // 100) ~ 5033 // 100, x)
     let r = SymJ.fsolve(x^(543 // 100) + x^(222 // 100) ~ 5033 // 100, x)
