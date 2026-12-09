@@ -26,7 +26,7 @@ const REFERENCE = [
      first = ["SymJ", "@syms", "Sym", "SymFunction", "subs", "N"]),
     (title = "Polynomials", file = "polynomials",
      files = ["poly.jl", "polydiv.jl", "polygcd.jl", "squarefree.jl", "factor.jl", "primes.jl", "decompose.jl", "resultant.jl", "minpoly.jl", "groebner.jl",
-              "realroots.jl", "deadline.jl"]),
+              "realroots.jl", "rootof.jl", "deadline.jl"]),
     (title = "Rational functions", file = "rational",
      files = ["rational.jl", "apart.jl"]),
     (title = "Simplification", file = "simplification",

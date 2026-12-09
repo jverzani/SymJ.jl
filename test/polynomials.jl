@@ -860,6 +860,76 @@ end
     @test_throws ArgumentError SymJ._kinvmod(E, pk(x - y), pk(x^2 + 1))
 end
 
+@testset "RootOf" begin
+    @syms ra
+    p5 = x^5 - x - 1
+    rs = [SymJ.RootOf(p5, x, k) for k in 1:5]
+    # the real root first, then the others by real part, the negative imaginary part first
+    @test N(rs[1]) ≈ 1.1673039782614187
+    @test N(rs[2]) ≈ -0.7648844336005848 - 0.35247154603172626im
+    @test N(rs[3]) ≈ conj(N(rs[2]))
+    @test real(N(rs[4])) ≈ 0.18123244446987538
+    @test imag(N(rs[4])) < 0 < imag(N(rs[5]))
+    @test all(r -> abs(N(subs(p5, x => r))) < 1e-12, rs)
+    @test allunique(rs)
+    @test string(rs[1]) == "RootOf(_Z^5 - _Z - 1, 1)"
+    @test SymJ.evalf(rs[1], BigFloat) ≈ big"1.167303978261418684256045899854842180720560371525489039140082449275651903429536"
+    # the value follows the precision asked for (N raises it to decide a zero)
+    @test setprecision(() -> abs(SymJ.evalf(rs[2]^5 - rs[2] - 1, BigFloat)) < big(2.0)^-1900, BigFloat, 2000)
+    @test iszero(N(rs[1]^5 - rs[1] - 1))
+    @test isempty(SymJ.free_symbols(rs[1]))
+    @test diff(rs[1] * x^2, x) == 2 * rs[1] * x
+    @test N(rs[1] + sqrt(Sym(2))) ≈ 1.1673039782614187 + sqrt(2)
+    # against the minimal polynomial: equal roots are equal, whatever polynomial named them
+    @test SymJ.RootOf(p5 * (x - 2), x, 1) == rs[1]
+    @test SymJ.RootOf(p5 * (x - 2), x, 2) == 2
+    @test SymJ.RootOf(3 * p5 / 7, x, 1) == rs[1]
+    @test SymJ.RootOf((x - 1)^2 * (x^3 - 2), x, 2) == 1                  # a double root counts twice
+    @test SymJ.RootOf((x - 1)^2 * (x^3 - 2), x, 3) == SymJ.RootOf(x^3 - 2, x, 1)
+    @test SymJ.minimal_polynomial(rs[2], x) == p5
+    # rational and quadratic roots in closed form
+    @test SymJ.RootOf(2x - 3, x, 1) == Sym(3) // 2
+    @test SymJ.RootOf(x^2 - 2, x, 1) == -sqrt(Sym(2))
+    @test SymJ.RootOf(x^2 - 2, x, 2) == sqrt(Sym(2))
+    @test SymJ.RootOf(x^2 + 1, x, 1) == -IM
+    @test N(SymJ.RootOf(x^3 - 2, x, 1)) ≈ cbrt(2)
+    @test_throws ArgumentError SymJ.RootOf(p5, x, 6)
+    @test_throws ArgumentError SymJ.RootOf(p5, x, 0)
+    @test_throws ArgumentError SymJ.RootOf(sin(x), x, 1)
+    @test_throws ArgumentError SymJ.RootOf(ra * x^3 + 1, x, 1)          # an index needs numbers
+    # some root: no value, symbols allowed
+    u = SymJ.RootOf(x^3 + ra * x + 1, x)
+    @test string(u) == "RootOf(_Z^3 + _Z*ra + 1)"
+    @test SymJ.free_symbols(u) == [ra]
+    @test subs(u, ra => 2) == SymJ.RootOf(x^3 + 2x + 1, x)
+    @test SymJ.RootOf(2x - 3, x) == Sym(3) // 2
+    @test SymJ.RootOf(-2 * p5, x) == SymJ.RootOf(p5, x)
+    @test SymJ.RootOf(p5, x) != rs[1]
+    @test_throws Exception N(SymJ.RootOf(p5, x))
+    @test SymJ.minimal_polynomial(SymJ.RootOf(p5, x), x) == p5
+    @test_throws ArgumentError SymJ.minimal_polynomial(SymJ.RootOf(p5 * (x^3 - 2), x), x)
+
+    # as an extension
+    r1, v = rs[1], SymJ.RootOf(p5, x)
+    @test factor(p5; extension = r1) == (x - r1) * (x^4 + r1 * x^3 + r1^2 * x^2 + r1^3 * x + r1^4 - 1)
+    @test factor(p5; extension = v) == (x - v) * (x^4 + v * x^3 + v^2 * x^2 + v^3 * x + v^4 - 1)
+    @test x - r1 * y in factor(x^5 - y^4 * x - y^5; extension = r1).args      # (in, not a position: the order is by hash)
+    @test factor(expand((x - r1) * (x + r1^2 + 1)); extension = r1) == (x - r1) * (x + r1^2 + 1)
+    @test factor(x^5 - x - 1 + r1 - r1) == p5                                            # not asked for
+    @test x - rs[2] in factor(p5; extension = rs[2]).args
+    @test gcd(p5, x^2 - 2r1 * x + r1^2; extension = r1) == x - r1
+    @test cancel(p5 / (x - r1); extension = r1) == x^4 + r1 * x^3 + r1^2 * x^2 + r1^3 * x + r1^4 - 1
+    ap = apart(1 / ((x - r1) * (x + 1)); extension = r1)
+    @test length(ap.args) == 2
+    @test N(subs(ap, x => Sym(7) // 10)) ≈ 1 / ((0.7 - N(r1)) * 1.7)
+    f2 = factor(p5 * (x^2 - 2); extension = (r1, sqrt(Sym(2))))
+    @test x - r1 in f2.args
+    @test x - sqrt(Sym(2)) in f2.args
+    @test_throws ArgumentError factor(p5; extension = SymJ.RootOf(p5 * (x^3 - 2), x))     # not irreducible
+    @test_throws ArgumentError factor(p5; extension = (v, im))                           # some root, with others
+    @test_throws ArgumentError factor(p5; extension = u)                                 # symbols in the polynomial
+end
+
 @testset "factor over an extension of any degree (the coefficient domain)" begin
     # K = ℚ(α) by α's minimal polynomial (its coefficients, the constant first); no
     # notation reaches the degrees above 2 yet, so the domain is built directly

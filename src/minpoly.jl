@@ -62,7 +62,13 @@ function _mp(e::Sym)::Vector{Sym}
             throw(ArgumentError("minimal_polynomial: $e is not algebraic (or not known to be): its exponent is not rational"))
         return _mp_select(_mp_power(_mp(b), Int(_numerator(p.num)), Int(_denominator(p.num))), e)
     elseif k == FN
-        if e.name === :cbrt && length(e.args) == 1
+        if _isrootof(e)
+            c = _rootof_coefs(e)
+            ok = all(a -> a.kind == NUMBER && isexact(a.num), c) &&
+                (_rootof_index(e) > 0 || length(_factor_poly(Poly{SymNumber}(_rootof_poly(e, _ROOTVAR), Sym[_ROOTVAR]))[2]) == 1)
+            ok || throw(ArgumentError("minimal_polynomial: $e is some root of a polynomial that is not irreducible over the rationals"))
+            return c
+        elseif e.name === :cbrt && length(e.args) == 1
             return _mp_select(_mp_power(_mp(e.args[1]), 1, 3), e)
         elseif e.name in (:sin, :cos, :tan) && length(e.args) == 1
             r = expand(e.args[1] / PI)
