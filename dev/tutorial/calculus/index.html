@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculus — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=44f66b9f">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=c27f6ef8">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Calculus — SymJ.jl">
   <meta property="og:title" content="Calculus — SymJ.jl">
@@ -759,7 +759,7 @@ SymJ.dsolve([u&#39;(t) ~ u(t) - v(t), v&#39;(t) ~ 5u(t) - 3v(t)], [u(t), v(t)])<
 <pre><code class="language-julia">SymJ.dsolve([u&#39;&#39;(t) + v(t) ~ 0, v&#39;(t) ~ u(t) + t], [u(t), v(t)], u(0) =&gt; 1, u&#39;(0) =&gt; 0, v(0) =&gt; 0)</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left[ \begin{array}{l} u\left( t \right) =  - t + \frac{\left( 2 \cdot \cos\left( \frac{\sqrt{3} \cdot t}{2} \right) + \frac{2 \cdot \sqrt{3} \cdot \sin\left( \frac{\sqrt{3} \cdot t}{2} \right)}{3} \right) \cdot e^{\frac{t}{2}}}{2} \\ v\left( t \right) = \frac{2 \cdot \sqrt{3} \cdot \sin\left( \frac{\sqrt{3} \cdot t}{2} \right) \cdot e^{\frac{t}{2}}}{3} \end{array} \right]\]
+\[\left[ \begin{array}{l} u\left( t \right) =  - t - \frac{\left( -2 \cdot \cos\left( \frac{\sqrt{3} \cdot t}{2} \right) - \frac{2 \cdot \sqrt{3} \cdot \sin\left( \frac{\sqrt{3} \cdot t}{2} \right)}{3} \right) \cdot e^{\frac{t}{2}}}{2} \\ v\left( t \right) = \frac{2 \cdot \sqrt{3} \cdot \sin\left( \frac{\sqrt{3} \cdot t}{2} \right) \cdot e^{\frac{t}{2}}}{3} \end{array} \right]\]
 </div>
 </div>
 <h2 id="Series" class="md-heading">Series<a href="#Series" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
@@ -934,7 +934,7 @@ SymJ.rsolve(w(n + 1) ~ 2w(n) + 1, w(n))
 )</code></pre>
 </div>
 <div class="md-math md-math-display">
-\[\left( \frac{ - \sqrt{5} \cdot \left( \left(  - \frac{\sqrt{5}}{2} + \frac{1}{2} \right)^{n} - \left( \frac{\sqrt{5}}{2} + \frac{1}{2} \right)^{n} \right)}{5}, \; 2^{n} \cdot \left( w\left( 0 \right) + 1 \right) - 1 \right)\]
+\[\left( \frac{\sqrt{5} \cdot \left(  - \left(  - \frac{\sqrt{5}}{2} + \frac{1}{2} \right)^{n} + \left( \frac{\sqrt{5}}{2} + \frac{1}{2} \right)^{n} \right)}{5}, \; 2^{n} \cdot \left( w\left( 0 \right) + 1 \right) - 1 \right)\]
 </div>
 </div>
 <p>When a recurrence has too few hypergeometric solutions, its order is reduced through one of them; the solutions are then iterated sums of hypergeometric terms (harmonic numbers, or a <code class="md-code-inline">Sum</code> that does not close), and the right side may be any function of <code class="md-code-inline">n</code>:</p>
@@ -1068,6 +1068,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=44f66b9f"></script>
+  <script src="../../assets/materialdocs.js?v=c27f6ef8"></script>
 </body>
 </html>
