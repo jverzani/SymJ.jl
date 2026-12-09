@@ -1055,6 +1055,14 @@ function _simplify(e::Sym, A::Assumptions)::Sym
         # bits; SymPy #20427)
         w = try _evalc(e) catch; nothing end
         w isa Number && abs(w) < 1e-10 && _const_zero(e) && return ZERO
+        # powers of a RootOf reduced by its polynomial (as for expressions with symbols)
+        if _has_fn(e, (:RootOf,)) && estimate_expand_size(e) <= _EXPANSION_MAX
+            rr = _rootof_reduce(e)
+            _nodes(rr) <= _nodes(e) && (e = rr)
+            rr = _rootof_reduce(e; inverses = true)
+            _nodes(rr) < _nodes(e) && (e = rr)
+            e.kind == NUMBER && return e
+        end
         # an integer radicand with small prime factors only, as their powers: (2²² 7⁷¹)^(1/109)
         # is 2^(22/109) 7^(71/109) (SymPy #7046)
         sp = _split_radicands(e)
@@ -1103,14 +1111,14 @@ function _simplify_symbolic(e::Sym, A::Assumptions)::Sym
     huge = estimate_expand_size(e) > _EXPANSION_MAX
     expansion(x) = _bigpower(x) || huge ? nothing : expand(x)   # (x + y)^30 expanded never wins
     simplify_rational(x) = huge ? nothing : SymJ.simplify_rational(x)
-    function consider(g)
+    function consider(g; ties::Bool = false)
         # (the time limit passed: the best form so far is the answer, no more are tried)
         time_remaining_before_limit() == 0.0 && return
         c = try g(e) catch err; err isa InterruptException && rethrow(); nothing end
         c isa Sym || return
         c = _refine(c, A)
         n = _nodes(c)
-        n < size[] && ((best[], size[]) = (c, n))
+        (n < size[] || (ties && n == size[])) && ((best[], size[]) = (c, n))
     end
     logq(x) = _hasfn2log(x) ? simplify_log(cancel(_log_quotients(x)); assume = A) : nothing
     elog(x) = (y = _exp_log_powers(x); y === x ? nothing : y)
@@ -1248,6 +1256,12 @@ function _simplify_symbolic(e::Sym, A::Assumptions)::Sym
     # under a root, 1 ± cos(u) = 2cos²(u/2), 2sin²(u/2): √((1 + cos x)/2) = cos(x/2) for 0 < x < π
     # W(u) exp(W(u)) = u, on every branch
     _has_fn(e, (:lambertw,)) && consider(_lambertw_pairs)
+    # powers of a RootOf reduced by its polynomial: the reduced form is taken at equal
+    # size too (lower powers); with the inverses reduced as well, only when smaller
+    if _has_fn(e, (:RootOf,))
+        consider(x -> huge ? nothing : _rootof_reduce(x); ties = true)
+        consider(x -> huge ? nothing : _rootof_reduce(x; inverses = true))
+    end
     if _has_fn(e, (:cos,))
         # only when refine then takes a root (fewer fractional powers): √(cos²(x/2)) alone is no gain
         function halfangle(x)
@@ -1751,6 +1765,7 @@ function _nodes(e::Sym)
     k = e.kind
     k == NUMBER && return 1 + _digit_cost(e.num)
     isempty(e.args) && return 1
+    k == FN && e.name === :RootOf && return 2      # one object, whatever its polynomial
     n = 1
     if k == ADD
         n += iszero(e.num) ? 0 : 1 + _digit_cost(e.num)

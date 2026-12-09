@@ -960,6 +960,28 @@ end
     @test_throws ArgumentError factor(p5; extension = SymJ.RootOf(p5 * (x^3 - 2), x))     # not irreducible
     @test_throws ArgumentError factor(p5; extension = (v, im))                           # some root, with others
     @test_throws ArgumentError factor(p5; extension = u)                                 # symbols in the polynomial
+    # powers from the degree on are reduced by the polynomial, in expand and in simplify
+    @test expand(rs[1]^5) == rs[1] + 1
+    @test expand(rs[1]^5 - rs[1] - 1) == 0
+    @test expand((rs[1] + 1)^6) == 15rs[1]^4 + 20rs[1]^3 + 16rs[1]^2 + 13rs[1] + 7
+    @test expand(x * rs[2]^6) == x * rs[2]^2 + x * rs[2]
+    @test expand(sin(rs[1]^6)) == sin(rs[1]^2 + rs[1])
+    @test N(expand(rs[1]^300)) ≈ N(rs[1])^300 rtol = 1e-9
+    @test rs[1]^5 != rs[1] + 1                              # not on construction
+    @test expand(rs[1]^-2) == rs[1]^-2                      # an inverse is left by expand
+    @test simplify(rs[1]^7 * (rs[1] - 1)) == rs[1]^4 - rs[1]^2
+    @test simplify(x + rs[1]^8 - rs[1]^7) == x + rs[1]^4 - rs[1]^2
+    @test simplify(rs[1]^4 - 1 - 1 / rs[1]) == 0
+    @test simplify(1 / rs[1]) == 1 / rs[1]                  # the smaller form
+    # some root: by its polynomial, the coefficients with symbols too
+    @test expand(SymJ.RootOf(p5, x)^7) == SymJ.RootOf(p5, x)^3 + SymJ.RootOf(p5, x)^2
+    let q = SymJ.RootOf(x^2 - ra, x)
+        @test expand(q^5 + q^2) == ra^2 * q + ra
+    end
+    # two roots: each by its own polynomial
+    let s3 = SymJ.RootOf(x^3 - 2, x, 1)
+        @test expand(s3^4 * rs[1]^5) == 2 * s3 * rs[1] + 2 * s3
+    end
 end
 
 @testset "factor over an extension of any degree (the coefficient domain)" begin

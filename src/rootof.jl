@@ -113,6 +113,11 @@ that number, and a root of a quadratic factor is written with a square root.
 `RootOf(p, x)` is some root of `p`, not said which, as Maple's `RootOf`: known only by
 `p(α) = 0`, and with no numeric value. The coefficients of `p` may have symbols.
 
+[`expand`](@ref) and [`simplify`](@ref) reduce a power of a root, from the degree of its
+polynomial on, by the polynomial: `expand(r^5)` is `r + 1` for the `r` below. A power is
+not reduced when it is written, and `1/r` is kept (`cancel(1/r; extension = r)` writes it
+as a polynomial in `r`).
+
 Either may be given to [`factor`](@ref), [`gcd`](@ref), [`cancel`](@ref) and
 [`apart`](@ref) as `extension` (the second when `p` is irreducible over the rationals).
 
@@ -190,3 +195,72 @@ register_function!(:RootOf; julia = _rootof_value)
 
 _show_rootof(io::IO, x::Sym) = (k = _rootof_index(x);
     print(io, "RootOf(", sprint(_show, _rootof_poly(x, _ROOTVAR), 0), k == 0 ? "" : ", $k", ")"))
+
+## arithmetic: powers reduced by the polynomial
+
+# the product of u and v, polynomials in α of degree below n as coefficient vectors (the
+# constant first), where α^n = Σ red[k] α^(k-1)
+function _rootof_mul(u::Vector{Sym}, v::Vector{Sym}, red::Vector{Sym})
+    n = length(red)
+    w = fill(ZERO, n)
+    s = v
+    for k in 1:n
+        _eq(u[k], ZERO) || (w = Sym[_expand(w[j] + u[k] * s[j]) for j in 1:n])
+        k == n && break
+        t = s[n]                                           # s times α
+        s = Sym[ZERO; s[1:(n-1)]]
+        _eq(t, ZERO) || (s = Sym[_expand(s[j] + t * red[j]) for j in 1:n])
+    end
+    w
+end
+# α^e for the RootOf α, as a polynomial in α of degree below its polynomial's; nothing
+# where it is not reduced (a leading coefficient with symbols; an inverse of a root that
+# may be zero)
+function _rootof_power(α::Sym, e::Int)
+    c = _rootof_coefs(α)
+    n = length(c) - 1
+    c[end].kind == NUMBER || return nothing
+    red = Sym[_expand(-c[k] / c[end]) for k in 1:n]
+    v = fill(ZERO, n)
+    if e >= 0
+        v[2] = ONE                                         # α (n is at least 2)
+    else
+        (c[1].kind == NUMBER && iszero(c[1].num)) && return nothing
+        c[1].kind == NUMBER || all(_isnamed, free_symbols(c[1])) || return nothing
+        for k in 1:n                                       # 1/α = -(c₁ + c₂ α + …)/c₀
+            v[k] = _expand(-c[k+1] / c[1])
+        end
+    end
+    r = fill(ZERO, n)
+    r[1] = ONE
+    m = abs(e)
+    while m > 0
+        _check_deadline()
+        isodd(m) && (r = _rootof_mul(r, v, red))
+        m >>= 1
+        m > 0 && (v = _rootof_mul(v, v, red))
+    end
+    _add_many(Sym[r[k] * α^(k - 1) for k in 1:n])
+end
+
+# ex with each power of a RootOf from its degree on reduced by its polynomial, and the
+# result expanded; with inverses, the negative powers too (a polynomial in the root)
+function _rootof_reduce(ex::Sym; inverses::Bool = false)::Sym
+    cache = Dict{Tuple{Sym,Int},Union{Sym,Nothing}}()
+    for _ in 1:4
+        changed = false
+        new = _replace_walk(ex) do t
+            (t.kind == POW && _isrootof(t.args[1]) && t.args[2].kind == NUMBER && _isint(t.args[2].num)) || return nothing
+            α = t.args[1]
+            abs(t.args[2].num) <= 10^6 || return nothing
+            e = _toint(t.args[2].num)
+            (e >= length(α.args) - 2 || (inverses && e < 0)) || return nothing
+            v = get!(() -> _rootof_power(α, e), cache, (α, e))
+            v === nothing || (changed = true)
+            v
+        end
+        changed || return ex
+        ex = _expand(new)
+    end
+    ex
+end

@@ -899,10 +899,17 @@ end
 
 Distribute products and positive integer powers over sums. Expressions that are
 polynomials with numeric coefficients in their symbols are expanded through [`Poly`](@ref).
+A power of a [`SymJ.RootOf`](@ref) from its polynomial's degree on is reduced by the
+polynomial: with `r = SymJ.RootOf(x^5 - x - 1, x, 1)`, `expand(r^5)` is `r + 1`.
 The result can be very large; [`SymJ.estimate_expand_size`](@ref) estimates its number of
 terms first, without expanding.
 """
 function expand(ex::Sym)::Sym
+    r = _expand(ex)
+    # powers of a RootOf from its degree on are reduced by its polynomial
+    _has_fn(r, (:RootOf,)) ? _rootof_reduce(r) : r
+end
+function _expand(ex::Sym)::Sym
     if ex.kind == MUL || ex.kind == POW || ex.kind == ADD
         r = _expand_poly(ex)
         r === nothing || return r
@@ -938,15 +945,15 @@ function _expand_generic(ex::Sym)::Sym
     k = ex.kind
     if k == ADD
         return _add_many(Iterators.flatten(((Sym(ex.num),),
-            (_scale(expand(ex.args[i]), ex.coefs[i]) for i in eachindex(ex.args)))))
+            (_scale(_expand(ex.args[i]), ex.coefs[i]) for i in eachindex(ex.args)))))
     elseif k == MUL
         r = Sym(ex.num)
         for i in eachindex(ex.args)
-            r = _expand_mul(r, expand(_mkpow(ex.args[i], ex.exps[i])))
+            r = _expand_mul(r, _expand(_mkpow(ex.args[i], ex.exps[i])))
         end
         return r
     elseif k == POW
-        b, e = expand(ex.args[1]), expand(ex.args[2])
+        b, e = _expand(ex.args[1]), _expand(ex.args[2])
         if b.kind == ADD && e.kind == NUMBER && _isint(e.num)
             n = _toint(e.num)
             n > 0 && return _expand_pow(b, n)
@@ -954,7 +961,7 @@ function _expand_generic(ex::Sym)::Sym
         end
         return pow(b, e)
     elseif k == FN
-        return apply_function(ex.name, Sym[expand(a) for a in ex.args])
+        return apply_function(ex.name, Sym[_expand(a) for a in ex.args])
     end
     ex
 end
