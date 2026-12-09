@@ -379,6 +379,14 @@ end
     # a bound slot whose value is 1 takes no factors in a product
     @test match(SymJ.pattern(:(h(~c, ~c * a))), h(1, a)) == Dict(:c => 1)
     @test match(SymJ.pattern(:(~!c - ~!c * a)), 1 - a) == Dict(:c => 1)
+    # a power of a product with a slot stays a power in the pattern, whatever the exponent
+    # (it was multiplied out, and matched nothing; SymJOSR)
+    @test match(SymJ.pattern(:((~!b * sin(x))^(3 // 2))), sin(x)^(3 // 2)) == Dict(:b => 1)
+    @test match(SymJ.pattern(:((~!b * sin(x))^(-3 // 2))), sin(x)^(-3 // 2)) == Dict(:b => 1)
+    @test match(SymJ.pattern(:((~!b * sin(~u))^2)), sin(a)^2) == Dict(:b => 1, :u => a)
+    @test match(SymJ.pattern(:((~!b * sin(x))^(1 // 2))), sqrt(a * sin(x))) == Dict(:b => a)
+    @test match(SymJ.pattern(:((~!b * sin(x))^(~n))), sin(x)^(3 // 2)) == Dict(:b => 1, :n => Sym(3) / 2)
+    @test (SymJ.@rule (~!b * cos(~u))^(5 // 2) => ~b + ~u)(cos(x)^(5 // 2)) == 1 + x
 end
 
 @testset "rewrite to a target" begin
