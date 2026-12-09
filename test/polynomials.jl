@@ -783,6 +783,49 @@ end
     @test cancel((x^2 + 1) / (x^3 + IM); extension = im, maxtime = 0) == (x^2 + 1) / (x^3 + IM)
 end
 
+@testset "apart over an extension" begin
+    s2, s3, c2 = sqrt(Sym(2)), sqrt(Sym(3)), Sym(2)^(Sym(1) // 3)
+    at(e) = N(subs(e, x => Sym(7) // 10))
+    @test apart(1 / (x^2 + 1); extension = im) == IM / (x + IM) / 2 - IM / (x - IM) / 2
+    @test apart(1 / (x^2 + 1), x; extension = im) == IM / (x + IM) / 2 - IM / (x - IM) / 2
+    @test apart(1 / (x^2 + 1)) == 1 / (x^2 + 1)                              # not asked for
+    @test apart(1 / (x^2 - 2); extension = s2) == s2 / (x - s2) / 4 - s2 / (x + s2) / 4
+    @test apart(x^3 / (x^2 + 1); extension = im) == x - 1 / (x + IM) / 2 - 1 / (x - IM) / 2
+    @test apart(1 / (x^2 + 1)^2; extension = im) ==
+          IM / (x + IM) / 4 - IM / (x - IM) / 4 - 1 / (x + IM)^2 / 4 - 1 / (x - IM)^2 / 4
+    @test apart(1 / ((x - IM) * (x + 2)); extension = im) == (2 - IM) / 5 / (x - IM) + (IM - 2) / 5 / (x + 2)
+    @test apart(1 / (x^4 + 1); extension = s2) ==
+          (1 // 2 - s2 * x / 4) / (x^2 - s2 * x + 1) + (1 // 2 + s2 * x / 4) / (x^2 + s2 * x + 1)
+    # a cube root: a linear and a quadratic denominator
+    r3 = apart(1 / (x^3 - 2); extension = c2)
+    @test length(r3.args) == 2
+    @test at(r3) ≈ 1 / (0.7^3 - 2)
+    # several numbers: four linear denominators
+    r4 = apart(1 / (x^4 - 10x^2 + 1); extension = (s2, s3))
+    @test length(r4.args) == 4
+    @test at(r4) ≈ 1 / (0.7^4 - 10 * 0.7^2 + 1)
+    r8 = apart(1 / (x^4 + 1); extension = (s2, im))
+    @test length(r8.args) == 4
+    @test at(r8) ≈ 1 / (0.7^4 + 1)
+    # nothing to split, a polynomial, a common factor, a denominator's leading coefficient i
+    @test apart(1 / (x^2 - 1); extension = im) == 1 / (x - 1) / 2 - 1 / (x + 1) / 2
+    @test apart(x^2 + 1; extension = im) == x^2 + 1
+    @test apart((x^2 + 1) / (x - IM); extension = im) == x + IM
+    @test apart(1 / (IM * x^2 + 2x - IM); extension = im) == -IM / (x - IM)^2
+    @test apart(3; extension = im) == 3
+    # other symbols among the coefficients: not with extension
+    @test_throws ArgumentError apart(1 / (x^2 + y^2), x; extension = im)
+    # division with remainder and inverses modulo a polynomial over K
+    E = SymJ._Ext([x, y], SymNumber[SymNumber(1), SymNumber(0), SymNumber(1)])      # y for i
+    pk(e) = SymJ._kred(E, Poly{SymNumber}(expand(e), E.G))
+    q, r = SymJ._kdivrem(E, pk(x^3 + y * x + 1), pk(y * x + 2))
+    @test SymJ._kmul(E, q, pk(y * x + 2)) + r == pk(x^3 + y * x + 1)
+    @test SymJ.degree(r, x) == 0
+    v = SymJ._kinvmod(E, pk(x + y), pk(x^2 + 2))
+    @test SymJ._kdivrem(E, SymJ._kmul(E, v, pk(x + y)), pk(x^2 + 2))[2] == one(v)
+    @test_throws ArgumentError SymJ._kinvmod(E, pk(x - y), pk(x^2 + 1))
+end
+
 @testset "factor over an extension of any degree (the coefficient domain)" begin
     # K = ℚ(α) by α's minimal polynomial (its coefficients, the constant first); no
     # notation reaches the degrees above 2 yet, so the domain is built directly

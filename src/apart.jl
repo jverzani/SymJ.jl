@@ -7,8 +7,8 @@
 # Σ c_k / p_i^j with deg c_k < deg p_i.
 
 """
-    apart(ex, x; gcd_method = :auto)
-    apart(ex; gcd_method = :auto)
+    apart(ex, x; gcd_method = :auto, extension = nothing)
+    apart(ex; gcd_method = :auto, extension = nothing)
 
 Partial fraction decomposition of a rational function of `x`: a polynomial plus terms `c(x)/p(x)^j`, `p` irreducible and
 `deg c < deg p`. Coefficients may involve other symbols (and, as in
@@ -18,13 +18,22 @@ variable. Floating point coefficients are taken as the rationals they stand for,
 the result's numbers are floats again. `gcd_method` (`:auto`, `:dense` or `:zippel`; see [`gcd`](@ref)) chooses the gcd method in the
 initial [`cancel`](@ref) and in factoring the denominator.
 
+`extension` names numbers the denominator's factors may use, as for [`factor`](@ref):
+`im`, a root of a rational number, or a tuple of them. The decomposition is then over
+the rationals with those numbers added; the coefficients must be numbers (no other
+symbols).
+
 ```julia
 apart(1/(x^2 - 1))              # 1/(2*(x - 1)) - 1/(2*(x + 1))
 apart((x^3 + 1)/(x^2 - 1))      # x + 1/(x - 1)
 apart(1/((x - a)*(x - b)), x)   # 1/((a - b)*(x - a)) - 1/((a - b)*(x - b))
+apart(1/(x^2 + 1); extension = im)             # im/(2*(x + im)) - im/(2*(x - im))
+apart(1/(x^2 - 2); extension = sqrt(Sym(2)))   # sqrt(2)/(4*(x - sqrt(2))) - sqrt(2)/(4*(x + sqrt(2)))
 ```
 """
-function apart(ex::Sym, x::Sym; gcd_method::Symbol = :auto)
+function apart(ex::Sym, x::Sym; gcd_method::Symbol = :auto, extension = nothing)
+    exts = _extension_list(extension)
+    exts === nothing || return _with_widening(_apart_ext, ex, x, exts; gcd_method)
     # floating point coefficients: the decomposition for the rationals they stand for, its
     # numbers floats again (SymPy #24481)
     if !_isexactex(ex) && !_float_exponent(ex)
@@ -63,12 +72,12 @@ function _apart(ex::Sym, x::Sym; gcd_method::Symbol = :auto)
     result
 end
 
-function apart(ex::Sym; gcd_method::Symbol = :auto)
+function apart(ex::Sym; gcd_method::Symbol = :auto, extension = nothing)
     vars = free_symbols(ex)
     length(vars) == 1 || throw(ArgumentError("apart: give the variable, e.g. apart(ex, x)"))
-    apart(ex, only(vars); gcd_method)
+    apart(ex, only(vars); gcd_method, extension)
 end
-apart(ex::Number, x...; gcd_method::Symbol = :auto) = Sym(ex)
+apart(ex::Number, x...; gcd_method::Symbol = :auto, extension = nothing) = Sym(ex)
 
 # Over ℚ(params): D factored over ℤ in (x, params); by Gauss's lemma its factors
 # involving x are its irreducible factors over ℚ(params)[x], the rest a unit there.

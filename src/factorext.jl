@@ -161,20 +161,40 @@ function _kleadterm(E::_Ext, p::Poly{C}) where {C}
     end
     Poly{C}(p.gens, p.layout, p.monos[1:k], p.coefs[1:k]), [_exponent(p.monos[1], p.layout, n, i) for i in 1:(E.ti-1)]
 end
-# a = c q for c with leading coefficient 1: the division of polynomials in the x_k, K's
-# arithmetic on the coefficients. (ok, q)
-function _kdivides_monic(E::_Ext, a::Poly, c::Poly)
+# a = c q + r for c with leading coefficient 1: the division of polynomials in the x_k,
+# K's arithmetic on the coefficients, until r's leading monomial is not a multiple of
+# c's (with one x: deg r < deg c). (q, r)
+function _kdivrem_monic(E::_Ext, a::Poly, c::Poly)
     lc, ec = _kleadterm(E, c)
     q, r = zero(a), a
     while !iszero(r)
         _check_deadline()
         lr, er = _kleadterm(E, r)
-        all(er .>= ec) || return false, q
+        all(er .>= ec) || break
         u = divexact(lr, lc)
         q += u
         r -= _kmul(E, u, c)
     end
-    true, q
+    q, r
+end
+_kdivides_monic(E::_Ext, a::Poly, c::Poly) = ((q, r) = _kdivrem_monic(E, a, c); (iszero(r), q))
+# the same for any c ≠ 0 (not a constant of K)
+function _kdivrem(E::_Ext, a::Poly, c::Poly)
+    li = _kinv(E, _klead(E, c))
+    q, r = _kdivrem_monic(E, a, _kmul(E, c, li))
+    _kmul(E, q, li), r
+end
+# a⁻¹ modulo m in K[x], for coprime a and m in one x (extended Euclid)
+function _kinvmod(E::_Ext, a::Poly, m::Poly)
+    r0, r1 = m, _kdivrem(E, a, m)[2]
+    t0, t1 = zero(a), one(a)
+    while !iszero(r1)
+        _kisconst(E, r1) && return _kmul(E, t1, _kinv(E, r1))
+        q, r = _kdivrem(E, r0, r1)
+        r0, r1 = r1, r
+        t0, t1 = t1, t0 - _kmul(E, q, t1)
+    end
+    throw(ArgumentError("not coprime"))
 end
 
 # the coefficient in K of p's leading monomial in the x_k (lex)
@@ -734,4 +754,41 @@ function _cancel_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sy
     eq, λ = _kexpr_primitive(C, Q)
     ep, μ = _kexpr_primitive(C, _scale(P, SymNumber(λ)))
     expand(Sym(SymNumber(denominator(μ))) * ep) / expand(Sym(SymNumber(numerator(μ))) * eq)
+end
+
+# Partial fractions over K of a rational function of x: apart.jl's steps with K's
+# arithmetic. The denominator d = u Π p_i^m_i over K; then r/d = Σ A_i / p_i^m_i with
+# A_i = (r/u) (d/(u p_i^m_i))⁻¹ mod p_i^m_i, and A_i in powers of p_i.
+function _apart_ext(ex::Sym, x::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
+    _isnamed(x) || throw(ArgumentError("apart: $x is not a symbol"))
+    n, d = numer_denom(_cancel_ext(ex, exts; gcd_method))
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) || throw(ArgumentError("apart needs exact coefficients"))
+    push!(atoms, x)
+    C = _kctx(exts, atoms)
+    (length(C.toatoms) == 1 && _eq(C.toatoms[1].second, x)) ||
+        throw(ArgumentError("apart: with extension, the coefficients must be numbers of the extension; found $(join((p.second for p in C.toatoms if !_eq(p.second, x)), ", "))"))
+    E = C.E
+    N, D = _ktopoly(C, n), _ktopoly(C, d)
+    _kisconst(E, D) && return _kexpr(C, _kdiv(E, N, D))
+    q, r = _kdivrem(E, N, D)
+    result = _kexpr(C, q)
+    iszero(r) && return result
+    u, facs = _kfactor_pieces(E, D; gcd_method)
+    r = _kdiv(E, r, u)
+    Ps = [foldl((a, _) -> _kmul(E, a, p), 1:m; init = one(D)) for (p, m) in facs]
+    for (i, (p, m)) in enumerate(facs)
+        other = foldl((a, j) -> j == i ? a : _kmul(E, a, Ps[j]), eachindex(Ps); init = one(D))
+        A = _kisconst(E, other) ? _kmul(E, r, _kinv(E, other)) : _kdivrem(E, _kmul(E, r, _kinvmod(E, other, Ps[i])), Ps[i])[2]
+        # A = Σ c_k p^k, so A / p^m = Σ c_k / p^(m - k); p written without a common factor
+        # (p = e/λ), which the numerator takes
+        e, λ = _kexpr_primitive(C, p)
+        k = 0
+        while !iszero(A)
+            A, ck = _kdivrem(E, A, p)
+            iszero(ck) || (result += _kexpr(C, _scale(ck, SymNumber(λ^(m - k)))) / e^(m - k))
+            k += 1
+        end
+    end
+    result
 end
