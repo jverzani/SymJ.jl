@@ -511,6 +511,15 @@ _radical_exponents(a::Sym) = a.kind == POW ? Sym[a.args[2]] : a.kind == MUL ? a.
 function _extension_of(ext)
     α = ext isa Complex && ext == im ? IM : ext isa Sym ? ext : nothing
     α === nothing && throw(ArgumentError("factor: extension must be im or a root of a rational number, sqrt(Sym(2)) or Sym(2)^(1//3)"))
+    # a RootOf: its polynomial is its minimal polynomial (some root: when irreducible)
+    if _isrootof(α)
+        c = _rootof_coefs(α)
+        all(a -> a.kind == NUMBER && isexact(a.num), c) ||
+            throw(ArgumentError("factor: the extension $α has symbols in its polynomial"))
+        (_rootof_index(α) > 0 || length(_factor_poly(Poly{SymNumber}(_rootof_poly(α, _ROOTVAR), Sym[_ROOTVAR]))[2]) == 1) ||
+            throw(ArgumentError("factor: the extension $α is some root of a polynomial that is not irreducible over the rationals; give an index, RootOf(p, x, k)"))
+        return α, SymNumber[a.num / c[end].num for a in c], length(c) - 1
+    end
     # (2*sqrt(2), as sqrt(Sym(8)) is stored: the same field as sqrt(2); and a product of
     # roots, im*sqrt(3) for sqrt(Sym(-3)))
     α.kind == MUL && all(i -> _is_radical_number(α.args[i]^α.exps[i]), eachindex(α.args)) && (α = α / Sym(α.num))
@@ -568,6 +577,9 @@ end
 function _adjoin(F::_Field, ext)
     t, x = _FXT, _FXX
     β, mβ, nrβ = _extension_of(ext)
+    # (some root, with others: which of its conjugates over the field so far is not said)
+    any(a -> _isrootof(a) && _rootof_index(a) == 0, Sym[F.αs; β]) &&
+        throw(ArgumentError("factor: a RootOf without an index cannot be one of several extensions; give an index, RootOf(p, x, k)"))
     E = _Ext(Sym[x, t], F.m)
     _, fs = _kfactor_pieces(E, Poly{SymNumber}(sum(Sym(mβ[k]) * x^(k - 1) for k in eachindex(mβ)), E.G))
     h = length(fs) == 1 ? fs[1].first : argmin(g -> abs(N(subs(Sym(g), x => β, t => F.γ))), first.(fs))
@@ -654,8 +666,14 @@ function _kctx(exts::Vector{Any}, atoms::Set{Sym})
     # are their polynomial in t; another root of a number stays a symbol of its own
     D = Dict{Sym,Sym}()
     for a in atoms
+        if _isrootof(a)
+            i = findfirst(α -> _eq(α, a), F.αs)
+            i === nothing || (D[a] = F.imgs[i])
+            continue
+        end
         _is_radical_number(a) || continue
         for i in eachindex(F.αs), k in 1:(F.nrs[i]-1)
+            _isrootof(F.αs[i]) && continue
             r = _rational_ratio(a, F.αs[i]^k)
             if r !== nothing
                 D[a] = r * F.imgs[i]^k

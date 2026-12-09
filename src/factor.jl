@@ -52,8 +52,8 @@ Without facts symbols are complex, and `√(ab) = √a √b` can fail (x = 2 + i
 The facts say which values the symbols take, not which numbers the factors may use:
 factoring stays over the rationals, so `factor(x^2 + 1; assume = (x ∈ ℂ,))` is
 `x^2 + 1`. The numbers the factors may use are chosen with `extension`: `im`, or a
-root of a rational number (`sqrt(Sym(2))`, `Sym(2)^(1//3)`, `Sym(-1)^(1//4)`), factors
-over the rationals with that number added. A tuple or a vector of such numbers,
+root of a rational number (`sqrt(Sym(2))`, `Sym(2)^(1//3)`, `Sym(-1)^(1//4)`), or a root
+of a polynomial ([`SymJ.RootOf`](@ref)), factors over the rationals with that number added. A tuple or a vector of such numbers,
 `extension = (sqrt(Sym(2)), im)`, factors over the field with all of them. When `i` or
 one square root is among the coefficients of `ex`, it is the default; with several of
 them (`sqrt(2)` and `i`, or `sqrt(2)` and `sqrt(3)`) the factoring stays over the
