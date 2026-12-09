@@ -239,13 +239,13 @@ _isexactnum(a::Sym) = a.kind == NUMBER && isexact(a.num)
 
 """
     gcd(a::Sym, b::Sym; method = :auto, maxtime = nothing, extension = nothing)
-    lcm(a::Sym, b::Sym; method = :auto)
+    lcm(a::Sym, b::Sym; method = :auto, extension = nothing)
 
 GCD and LCM of expressions that are polynomials with numeric coefficients in their
 symbols, computed through [`Poly`](@ref); `method` and `maxtime` as for polynomials.
 
 With `extension` (as for [`factor`](@ref): `im`, a root of a rational number, or a tuple
-of them) the gcd is over the rationals with those numbers added:
+of them) the gcd and the lcm are over the rationals with those numbers added:
 `gcd(x^2 + 1, x^3 + im; extension = im)` is `x - im`, and
 `gcd(x^2 - 2, x^2 - 2sqrt(Sym(2))*x + 2; extension = sqrt(Sym(2)))` is `x - sqrt(2)`.
 """
@@ -255,7 +255,9 @@ function Base.gcd(a::Sym, b::Sym; method::Symbol = :auto, maxtime = nothing, ext
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(gcd(_rat(a.num), _rat(b.num))))
     _within(() -> _with_widening(() -> Sym(_gcd_poly(_poly_pair(a, b)...; method))), maxtime)
 end
-function Base.lcm(a::Sym, b::Sym; method::Symbol = :auto)
+function Base.lcm(a::Sym, b::Sym; method::Symbol = :auto, extension = nothing)
+    exts = _extension_list(extension)
+    exts === nothing || return _with_widening(_lcm_ext, a, b, exts)
     _isexactnum(a) && _isexactnum(b) && return Sym(SymNumber(lcm(_rat(a.num), _rat(b.num))))
     _with_widening(() -> Sym(_lcm_poly(_poly_pair(a, b)...; method)))
 end

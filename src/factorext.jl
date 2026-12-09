@@ -648,7 +648,7 @@ struct _KCtx
     toatoms::Vector{Pair{Sym,Sym}}                   # a generator => its atom
     W::Union{Nothing,Matrix{Rational{BigInt}}}       # the powers of t in F.basis (several α_i)
 end
-function _kctx(exts::Vector{Any}, atoms::Set{Sym})
+function _kctx(exts::Vector{Any}, atoms::Set{Sym}; first::Union{Nothing,Sym} = nothing)
     F = _field_of(exts)
     # the atoms in K: rational multiples of powers of an α_i (2^(2/3) for α = 2^(1/3))
     # are their polynomial in t; another root of a number stays a symbol of its own
@@ -666,6 +666,7 @@ function _kctx(exts::Vector{Any}, atoms::Set{Sym})
     # (the leading variable the one printed first, x + im*y; not _lt's order, which is by
     # hash and differs between Julia versions, and here the results depend on it)
     as = _display_sort(Sym[a for a in atoms if !haskey(D, a)])
+    first === nothing || (as = Sym[first; Sym[a for a in as if !_eq(a, first)]])      # (apart's variable)
     ys = Sym[Sym(Symbol("_fx", k)) for k in eachindex(as)]
     for (a, y) in zip(as, ys); D[a] = y; end
     _KCtx(F, _Ext(Sym[ys; _FXT], F.m), D, Pair{Sym,Sym}[y => a for (y, a) in zip(ys, as)],
@@ -756,37 +757,122 @@ function _cancel_ext(ex::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sy
     expand(Sym(SymNumber(denominator(μ))) * ep) / expand(Sym(SymNumber(numerator(μ))) * eq)
 end
 
+# lcm over K: a b over their gcd, written as the gcd is
+function _lcm_ext(a::Sym, b::Sym, exts::Vector{Any})::Sym
+    atoms = Set{Sym}()
+    (_poly_atoms!(atoms, a) && _poly_atoms!(atoms, b)) ||
+        throw(ArgumentError("lcm requires polynomials with numeric coefficients"))
+    C = _kctx(exts, atoms)
+    E = C.E
+    A, B = _ktopoly(C, a), _ktopoly(C, b)
+    (iszero(A) || iszero(B)) && return ZERO
+    g = _kgcd(E, A, B)
+    l = _kmul(E, A, _kisconst(E, g) ? B : _kdiv(E, B, g))
+    _kexpr_primitive(C, _knormal(E, l))[1]
+end
+
+## K(params)[x]: polynomials in x_1 whose coefficients are fractions over K[x_2, …]
+#
+# n/d with n in K[X] and d ≠ 0 free of x_1 stands for a polynomial in x_1 over the field
+# K(x_2, …). Division is pseudo-division, the powers of the divisor's leading coefficient
+# going into d: K's arithmetic alone, and zero is recognized exactly.
+
+# μ a = q b + r in x_1, deg r < deg b, μ a power of b's leading coefficient: (μ, q, r)
+function _kpdivrem(E::_Ext, a::Poly, b::Poly)
+    db, L = _deg_in(b, 1), _lc_in(b, 1)
+    x = Poly{SymNumber}(E.G[1], E.G)
+    μ, q, r = one(a), zero(a), a
+    while !iszero(r) && _deg_in(r, 1) >= db
+        _check_deadline()
+        u = _lc_in(r, 1) * x^(_deg_in(r, 1) - db)
+        q = _kmul(E, L, q) + u
+        r = _kmul(E, L, r) - _kmul(E, u, b)
+        μ = _kmul(E, μ, L)
+    end
+    μ, q, r
+end
+# n/d in lowest terms, d with leading coefficient 1
+function _kfrac(E::_Ext, n::Poly, d::Poly)
+    iszero(n) && return n, one(n)
+    if !_kisconst(E, d)
+        g = _kgcd(E, _kcontent(E, n, 1), d)
+        _kisconst(E, g) || ((n, d) = (_kdiv(E, n, g), _kdiv(E, d, g)))
+    end
+    L = _klead(E, d)
+    _kdiv(E, n, L), _kdiv(E, d, L)
+end
+const _KFrac = Tuple{Poly{SymNumber},Poly{SymNumber}}
+_kfmul(E::_Ext, a, b) = _kfrac(E, _kmul(E, a[1], b[1]), _kmul(E, a[2], b[2]))
+_kfsub(E::_Ext, a, b) = _kfrac(E, _kmul(E, a[1], b[2]) - _kmul(E, b[1], a[2]), _kmul(E, a[2], b[2]))
+# a = q b + r over K(params): (q, r)
+function _kfdivrem(E::_Ext, a, b)
+    μ, Q, R = _kpdivrem(E, a[1], b[1])
+    d = _kmul(E, μ, a[2])
+    _kfrac(E, _kmul(E, Q, b[2]), d), _kfrac(E, R, d)
+end
+# a⁻¹ modulo m over K(params), for coprime a and m (extended Euclid)
+function _kfinvmod(E::_Ext, a, m)
+    r0, r1 = m, _kfdivrem(E, a, m)[2]
+    t0, t1 = (zero(a[1]), one(a[1])), (one(a[1]), one(a[1]))
+    while true
+        iszero(r1[1]) && throw(ArgumentError("not coprime"))
+        _deg_in(r1[1], 1) == 0 && return _kfrac(E, _kmul(E, t1[1], r1[2]), _kmul(E, t1[2], r1[1]))
+        q, r = _kfdivrem(E, r0, r1)
+        r0, r1 = r1, r
+        t0, t1 = t1, _kfsub(E, t0, _kfmul(E, q, t1))
+    end
+end
+# n/d as an expression: d's numbers of K moved to the numerator (d times its cofactor is
+# its norm, free of t), the fraction in lowest terms
+function _kfexpr(C::_KCtx, f)
+    E = C.E
+    n, d = f
+    iszero(n) && return ZERO
+    if !_kisconst(E, d)
+        N = _knorm(E, d)
+        n, d = _kfrac(E, _kmul(E, n, _kdiv(E, N, d)), N)
+    end
+    _kisconst(E, d) && return _kexpr(C, _kdiv(E, n, d))
+    ed, λ = _kexpr_primitive(C, d)
+    _kexpr(C, _scale(n, SymNumber(λ))) / ed
+end
+
 # Partial fractions over K of a rational function of x: apart.jl's steps with K's
-# arithmetic. The denominator d = u Π p_i^m_i over K; then r/d = Σ A_i / p_i^m_i with
-# A_i = (r/u) (d/(u p_i^m_i))⁻¹ mod p_i^m_i, and A_i in powers of p_i.
+# arithmetic, the other symbols parameters (the decomposition over K(params)). The
+# denominator d = u Π p_i^m_i over K, u gathering the factors free of x; then
+# r/d = Σ A_i / p_i^m_i with A_i = (r/u) (d/(u p_i^m_i))⁻¹ mod p_i^m_i, and A_i in powers
+# of p_i.
 function _apart_ext(ex::Sym, x::Sym, exts::Vector{Any}; gcd_method::Symbol = :auto)::Sym
     _isnamed(x) || throw(ArgumentError("apart: $x is not a symbol"))
     n, d = numer_denom(_cancel_ext(ex, exts; gcd_method))
     atoms = Set{Sym}()
     (_poly_atoms!(atoms, n) && _poly_atoms!(atoms, d)) || throw(ArgumentError("apart needs exact coefficients"))
     push!(atoms, x)
-    C = _kctx(exts, atoms)
-    (length(C.toatoms) == 1 && _eq(C.toatoms[1].second, x)) ||
-        throw(ArgumentError("apart: with extension, the coefficients must be numbers of the extension; found $(join((p.second for p in C.toatoms if !_eq(p.second, x)), ", "))"))
+    C = _kctx(exts, atoms; first = x)
     E = C.E
     N, D = _ktopoly(C, n), _ktopoly(C, d)
-    _kisconst(E, D) && return _kexpr(C, _kdiv(E, N, D))
-    q, r = _kdivrem(E, N, D)
-    result = _kexpr(C, q)
-    iszero(r) && return result
+    I = one(D)
+    _deg_in_all(D, 1) == 0 && return _kfexpr(C, (N, D))
+    q, r = _kfdivrem(E, (N, I), (D, I))
+    result = _kfexpr(C, q)
+    iszero(r[1]) && return result
     u, facs = _kfactor_pieces(E, D; gcd_method)
-    r = _kdiv(E, r, u)
-    Ps = [foldl((a, _) -> _kmul(E, a, p), 1:m; init = one(D)) for (p, m) in facs]
-    for (i, (p, m)) in enumerate(facs)
-        other = foldl((a, j) -> j == i ? a : _kmul(E, a, Ps[j]), eachindex(Ps); init = one(D))
-        A = _kisconst(E, other) ? _kmul(E, r, _kinv(E, other)) : _kdivrem(E, _kmul(E, r, _kinvmod(E, other, Ps[i])), Ps[i])[2]
+    xfacs = Pair{Poly{SymNumber},Int}[]
+    for (p, m) in facs
+        _deg_in_all(p, 1) > 0 ? push!(xfacs, p => m) : (u = foldl((a, _) -> _kmul(E, a, p), 1:m; init = u))
+    end
+    r = _kfrac(E, r[1], _kmul(E, r[2], u))
+    Ps = [foldl((a, _) -> _kmul(E, a, p), 1:m; init = I) for (p, m) in xfacs]
+    for (i, (p, m)) in enumerate(xfacs)
+        other = foldl((a, j) -> j == i ? a : _kmul(E, a, Ps[j]), eachindex(Ps); init = I)
+        A = length(Ps) == 1 ? r : _kfdivrem(E, _kfmul(E, r, _kfinvmod(E, (other, I), (Ps[i], I))), (Ps[i], I))[2]
         # A = Σ c_k p^k, so A / p^m = Σ c_k / p^(m - k); p written without a common factor
         # (p = e/λ), which the numerator takes
         e, λ = _kexpr_primitive(C, p)
         k = 0
-        while !iszero(A)
-            A, ck = _kdivrem(E, A, p)
-            iszero(ck) || (result += _kexpr(C, _scale(ck, SymNumber(λ^(m - k)))) / e^(m - k))
+        while !iszero(A[1])
+            A, ck = _kfdivrem(E, A, (p, I))
+            iszero(ck[1]) || (result += _kfexpr(C, (_scale(ck[1], SymNumber(λ^(m - k))), ck[2])) / e^(m - k))
             k += 1
         end
     end
