@@ -20,8 +20,7 @@ initial [`cancel`](@ref) and in factoring the denominator.
 
 `extension` names numbers the denominator's factors may use, as for [`factor`](@ref):
 `im`, a root of a rational number, or a tuple of them. The decomposition is then over
-the rationals with those numbers added; the coefficients must be numbers (no other
-symbols).
+the rationals with those numbers added (and the other symbols, as without it).
 
 ```julia
 apart(1/(x^2 - 1))              # 1/(2*(x - 1)) - 1/(2*(x + 1))

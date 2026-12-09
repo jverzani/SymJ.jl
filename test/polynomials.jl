@@ -797,6 +797,14 @@ end
     @test gcd(x^2 - 1, x - 1) == x - 1                                   # unchanged
     @test_throws ArgumentError gcd(x^2 + 1, x; extension = x)
     @test_throws SymJ.TimeLimitExceeded gcd(x^2 + 1, x^3 + IM; extension = im, maxtime = 0)
+    # lcm
+    @test lcm(x^2 + 1, x^3 + IM; extension = im) == x^4 + IM * x^3 + IM * x - 1
+    @test lcm(x^2 - 2, x^2 - 2s2 * x + 2; extension = s2) == x^3 - s2 * x^2 - 2x + 2s2
+    @test lcm(x - IM * y, x + IM * y; extension = im) == x^2 + y^2
+    @test lcm(2x^2 + 2, 4x - 4IM; extension = im) == x^2 + 1              # primitive
+    @test lcm(x^2 + 1, x^3 + IM, x - IM; extension = im) == x^4 + IM * x^3 + IM * x - 1
+    @test lcm(Sym(0), x; extension = im) == 0
+    @test lcm(x^2 - 1, x - 1) == x^2 - 1                                  # unchanged
 
     @test cancel((x^2 + 1) / (x^3 + IM); extension = im) == (x + IM) / (x^2 + IM * x - 1)
     @test cancel((x^2 + 1) / (x - IM); extension = im) == x + IM
@@ -847,8 +855,34 @@ end
     @test apart((x^2 + 1) / (x - IM); extension = im) == x + IM
     @test apart(1 / (IM * x^2 + 2x - IM); extension = im) == -IM / (x - IM)^2
     @test apart(3; extension = im) == 3
-    # other symbols among the coefficients: not with extension
-    @test_throws ArgumentError apart(1 / (x^2 + y^2), x; extension = im)
+    # other symbols among the coefficients: parameters, as without extension
+    pt = (x => Sym(7) // 10, y => Sym(3) // 10, z => Sym(11) // 10)
+    same(r, e) = N(subs(r, pt...)) ≈ N(subs(e, pt...))
+    @test apart(1 / (x^2 + y^2), x; extension = im) == IM / (x + IM * y) / (2y) - IM / (x - IM * y) / (2y)
+    @test apart(x^3 / (x^2 + y^2), x; extension = im) == x - y^2 / (x - IM * y) / 2 - y^2 / (x + IM * y) / 2
+    @test apart(y / (x^2 + 1), x; extension = im) == IM * y / (x + IM) / 2 - IM * y / (x - IM) / 2
+    @test apart(1 / (y^2 + 1), x; extension = im) == 1 / (y^2 + 1)
+    for (e, k) in ((1 / ((x - y * IM) * (x - z)), 2), (1 / (x^2 - 2y^2), 2), (1 / (x^2 + y^2)^2, 4), ((x + z) / (y * x^2 + y), 2),
+                   (1 / ((x^2 + y^2) * (x^2 + z^2)), 4))
+        r = apart(e, x; extension = occursin("sqrt", string(e)) || e == 1 / (x^2 - 2y^2) ? s2 : im)
+        @test length(r.args) == k
+        @test same(r, e)
+    end
+    r3 = apart(1 / (x^3 - 2y^3), x; extension = c2)
+    @test length(r3.args) == 2
+    @test same(r3, 1 / (x^3 - 2y^3))
+    r4 = apart(1 / (x^4 - 10y^2 * x^2 + y^4), x; extension = (s2, s3))
+    @test length(r4.args) == 4
+    @test same(r4, 1 / (x^4 - 10y^2 * x^2 + y^4))
+    # fractions over K[y]: pseudo-division, lowest terms, the inverse modulo a polynomial
+    Ey = SymJ._Ext([x, y, z], SymNumber[SymNumber(1), SymNumber(0), SymNumber(1)])      # z for i
+    py(e) = SymJ._kred(Ey, Poly{SymNumber}(expand(e), Ey.G))
+    μ, q0, r0 = SymJ._kpdivrem(Ey, py(x^3 + y), py(y * x + z))
+    @test SymJ._kmul(Ey, μ, py(x^3 + y)) == SymJ._kmul(Ey, q0, py(y * x + z)) + r0
+    @test SymJ.degree(r0, x) == 0
+    @test SymJ._kfrac(Ey, py((y + z) * x), py(y^2 + 1)) == (py(x), py(y - z))
+    iv = SymJ._kfinvmod(Ey, (py(x + z * y), py(1)), (py(x^2 + 1), py(1)))
+    @test SymJ._kfdivrem(Ey, SymJ._kfmul(Ey, iv, (py(x + z * y), py(1))), (py(x^2 + 1), py(1)))[2] == (py(1), py(1))
     # division with remainder and inverses modulo a polynomial over K
     E = SymJ._Ext([x, y], SymNumber[SymNumber(1), SymNumber(0), SymNumber(1)])      # y for i
     pk(e) = SymJ._kred(E, Poly{SymNumber}(expand(e), E.G))
