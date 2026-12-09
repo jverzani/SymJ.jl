@@ -112,12 +112,12 @@ function _to_pat(ex::Expr, P::_PatBuild)::Sym
         _regslot!(P, name, _SL_HEAD, pred)
         return _mkfn_node(:_hslot, Sym[Sym(name); args])
     end
-    # a power of a product with a slot stays a power, whatever the exponent: arithmetic
-    # would distribute an integer exponent and split (p q)^(3/2) into p q sqrt(p q), which
-    # no longer has the shape of what it should match (sin(x)^(3/2), the slot taking 1)
-    if (f === :^ || f === (^)) && P.binds === nothing && length(args) == 2 && args[2].kind == NUMBER &&
-       args[1].kind == MUL && length(args[1].args) >= 2 && !iszero(args[2].num) && !_isN1(args[2].num) && _hasslot(args[1])
-        return _mkpow_node(args[1], args[2])
+    if (f === :^ || f === (^)) && P.binds === nothing && length(args) == 2 && args[2].kind == NUMBER && isexact(args[2].num)
+        return _pat_pow(args[1], args[2].num)
+    end
+    # (a quotient likewise: the denominator's kept powers stay whole)
+    if (f === :/ || f === (/) || f === ://) && P.binds === nothing && length(args) == 2 && _hasslot(args[2])
+        return mul(args[1], _pat_pow(args[2], SymNumber(-1)))
     end
     f isa Function && return Sym(f(args...))
     f isa Symbol || throw(ArgumentError("pattern: can't read the function $f"))
@@ -131,6 +131,27 @@ function _to_pat(ex::Expr, P::_PatBuild)::Sym
         err isa MethodError || rethrow()
         return apply_function(f, args)
     end
+end
+
+# b^e in a pattern, e a number. A power of a product with a slot stays a power when the
+# exponent is not an integer: arithmetic would split (p q)^(3/2) into p q sqrt(p q), which
+# no longer has the shape of what it should match (sin(x)^(3/2), the slot taking 1). An
+# integer exponent is distributed, as it is in the expressions: 1/(cos(x)*x) is held as
+# cos(x)^-1 x^-1, which (~u*~v)^(-1) kept whole would not match. Distributed here, so
+# that a kept power among the factors stays one: 1/((~!b*sin(x))^(3/2)*sqrt(~c)).
+_slot_product(b::Sym) = b.kind == MUL && length(b.args) >= 2 && _hasslot(b)
+function _pat_pow(b::Sym, e::SymNumber)::Sym
+    if _slot_product(b)
+        _isint(e) || return _mkpow_node(b, Sym(e))
+        r = pow(Sym(b.num), Sym(e))
+        for (a, p) in zip(b.args, b.exps)
+            r = mul(r, p.kind == NUMBER && isexact(p.num) ? _pat_pow(a, p.num * e) : pow(_mkpow(a, p), Sym(e)))
+        end
+        return r
+    elseif b.kind == POW && _isint(e) && b.args[2].kind == NUMBER && isexact(b.args[2].num) && _slot_product(b.args[1])
+        return _pat_pow(b.args[1], b.args[2].num * e)      # a kept power to an integer
+    end
+    pow(b, Sym(e))
 end
 
 function _pat_function(f::Symbol)
@@ -208,7 +229,8 @@ function _pcompile(p::Sym, P::_PatBuild)
         if _isslot(b) && _eq(e, ONE)
             push!(slots, _pcompile(b, P))
         else
-            f = _eq(e, ONE) ? b : b^e
+            # (a kept power of a product with a slot stays whole: see _pat_pow)
+            f = _eq(e, ONE) ? b : e.kind == NUMBER && isexact(e.num) ? _pat_pow(b, e.num) : b^e
             _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(literals, f)
         end
     end
