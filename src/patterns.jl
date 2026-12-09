@@ -112,6 +112,13 @@ function _to_pat(ex::Expr, P::_PatBuild)::Sym
         _regslot!(P, name, _SL_HEAD, pred)
         return _mkfn_node(:_hslot, Sym[Sym(name); args])
     end
+    # a power of a product with a slot stays a power, whatever the exponent: arithmetic
+    # would distribute an integer exponent and split (p q)^(3/2) into p q sqrt(p q), which
+    # no longer has the shape of what it should match (sin(x)^(3/2), the slot taking 1)
+    if (f === :^ || f === (^)) && P.binds === nothing && length(args) == 2 && args[2].kind == NUMBER &&
+       args[1].kind == MUL && length(args[1].args) >= 2 && !iszero(args[2].num) && !_isN1(args[2].num) && _hasslot(args[1])
+        return _mkpow_node(args[1], args[2])
+    end
     f isa Function && return Sym(f(args...))
     f isa Symbol || throw(ArgumentError("pattern: can't read the function $f"))
     f === :// && length(args) == 2 && return args[1] / args[2]
