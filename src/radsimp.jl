@@ -171,7 +171,7 @@ function _rad_eliminate(d::Sym, b::Sym, L::Int, maxL::Int)
         m = i - j                                        # t^(i-1) in t^(j-1) d: c_{i-j}, wrapped
         M[i, j] = m >= 0 ? c[m + 1] : expand(b * c[m + L + 1])
     end
-    adj = Sym[(isodd(i) ? 1 : -1) * LinearAlgebra.det(M[2:L, [k for k in 1:L if k != i]]) for i in 1:L]
+    adj = Sym[(_check_deadline(); (isodd(i) ? 1 : -1) * LinearAlgebra.det(M[2:L, [k for k in 1:L if k != i]])) for i in 1:L]
     Nm = expand(sum(M[1, i] * adj[i] for i in 1:L))
     iszero(Nm) && return nothing
     g = _add_many(expand(adj[i]) * tb^Sym(i - 1) for i in 1:L)
