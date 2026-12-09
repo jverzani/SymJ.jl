@@ -649,12 +649,14 @@ end
     @test factor(x^2 - 2; extension = im) == x^2 - 2
     @test factor(x^2 + y^2 + z^2; extension = im) == x^2 + y^2 + z^2
     @test factor(x^3 - 1; extension = im) == (x - 1) * (x^2 + x + 1)
-    # i among the coefficients: over ℚ(i) without being asked
-    @test factor(x^2 + 2IM * x - 1) == (x + IM)^2
-    @test factor(x^2 - 2IM) == (x + IM + 1) * (x - IM - 1)
-    @test factor(IM * x^2 + IM) == IM * ((x + IM) * (x - IM))
+    # i among the coefficients
+    @test factor(x^2 + 2IM * x - 1; extension = im) == (x + IM)^2
+    @test factor(x^2 - 2IM; extension = im) == (x + IM + 1) * (x - IM - 1)
+    @test factor(IM * x^2 + IM; extension = im) == IM * ((x + IM) * (x - IM))
+    # the extension is asked for: without it i is a symbol of its own
+    @test factor(x^2 + 2IM * x - 1) == x^2 + 2IM * x - 1
     e4 = expand((x + IM * y)^2 * (x - 2IM) * (3x + y + 1))                 # a factor free of y
-    @test factor(e4) == (3x + y + 1) * (x + IM * y)^2 * (x - 2IM)
+    @test factor(e4; extension = im) == (3x + y + 1) * (x + IM * y)^2 * (x - 2IM)
     @test factor(x^2 + 1) == x^2 + 1                                       # no i: over ℚ
     @test factor(exp(IM * x)^2 - 1) == (exp(IM * x) - 1) * (exp(IM * x) + 1)   # i inside a function only
     # real quadratic extensions
@@ -668,14 +670,14 @@ end
     @test factor(sin(x)^2 + 1; extension = im) == (sin(x) - IM) * (sin(x) + IM)
     # three variables, checked by expanding
     e3 = expand((x + IM * y + z) * (x - IM * y + z) * (x * z - 2IM))
-    @test back(factor(e3), e3)
-    @test length(factor(e3).args) == 3
+    @test back(factor(e3; extension = im), e3)
+    @test length(factor(e3; extension = im).args) == 3
     # five variables, three factors (the gcd over the extension from images modulo primes;
     # a remainder sequence took over a minute from three variables on)
     v5 = [Sym(Symbol(:u, i)) for i in 1:5]
     q5(k, c) = Sym(c) + IM * (c + 1) + sum((mod(c * j, 5) + 1) * v^k + IM * (mod(c + j, 3) + 1) * v * v5[mod1(j + 1, 5)] for (j, v) in enumerate(v5))
     e5 = expand(q5(2, 1) * q5(1, 2) * q5(2, 3))
-    r5 = factor(e5)
+    r5 = factor(e5; extension = im)
     @test count(a -> SymJ._hassymbol(a), r5.args) == 3
     @test back(r5, e5)
     # the roots of a polynomial that splits modulo a prime, and a rational number from
@@ -695,22 +697,20 @@ end
     @test_throws ArgumentError factor(x^2 + 1; extension = sqrt(x))
     @test_throws ArgumentError factor(x^2 + 1; extension = 2)
     @test factor(Sym(0); extension = im) == 0
-    # a square root among the coefficients is the default extension, as i is
-    @test factor(x^2 - 2s2 * x + 2) == (x - s2)^2
-    @test factor(x^2 - s2 * x - 4) == (x + s2) * (x - 2s2)
-    @test factor(x^2 + s2 * x * y - 4y^2) == (x - s2 * y) * (x + 2s2 * y)
-    @test factor(expand((x - s2)^2) / (x^2 - 2s2 * x * y + 2y^2)) == (x - s2)^2 / (x - s2 * y)^2
+    # a square root among the coefficients
+    @test factor(x^2 - 2s2 * x + 2; extension = s2) == (x - s2)^2
+    @test factor(x^2 - s2 * x - 4; extension = s2) == (x + s2) * (x - 2s2)
+    @test factor(x^2 + s2 * x * y - 4y^2; extension = s2) == (x - s2 * y) * (x + 2s2 * y)
+    @test factor(expand((x - s2)^2) / (x^2 - 2s2 * x * y + 2y^2); extension = s2) == (x - s2)^2 / (x - s2 * y)^2
+    @test factor(x^2 - 2s2 * x + 2) == x^2 - 2s2 * x + 2     # (not without being asked)
     @test factor(x^2 - 2) == x^2 - 2                       # (no √2 in the coefficients)
     @test factor(sin(s2 * x)^2 - 1) == (sin(s2 * x) + 1) * (sin(s2 * x) - 1)
-    @test factor(2x^2 - s2) == 2x^2 - s2                   # (irreducible over ℚ(√2))
-    # two of them: over the rationals, each a symbol
+    @test factor(2x^2 - s2; extension = s2) == 2x^2 - s2   # (irreducible over ℚ(√2))
+    # without the extension: over the rationals, each root a symbol
     s3 = sqrt(Sym(3))
     @test factor(expand((x - s2) * (x - s3))) == (x - s2) * (x - s3)
     @test factor(expand((x - s2) * (x - IM))) == (x - s2) * (x - IM)
     @test factor(x^2 - 2s2 * x + 2 + s3 * y) == x^2 - 2s2 * x + 2 + s3 * y
-    @test SymJ._coefficient_extension(x^2 + s2 * x) == s2
-    @test SymJ._coefficient_extension(x^2 + s2 * x + IM) === nothing
-    @test SymJ._coefficient_extension(x^2 + Sym(2)^(Sym(1) // 3) * x) === nothing
     # roots of rational numbers of any degree
     c2, z8, w3 = Sym(2)^(Sym(1) // 3), Sym(-1)^(Sym(1) // 4), Sym(-1)^(Sym(1) // 3)
     @test factor(x^3 - 2; extension = c2) == (x - c2) * (x^2 + c2 * x + c2^2)
@@ -737,13 +737,11 @@ end
     @test SymJ._rational_ratio(z8^3, z8) === nothing
     @test SymJ._extension_of(w3)[2] == SymNumber[SymNumber(1), SymNumber(-1), SymNumber(1)]
     @test SymJ._extension_of(sqrt(Sym(8)))[1] == s2
-    # not a default: a cube root among the coefficients is a symbol unless asked for
+    # a cube root among the coefficients is a symbol unless asked for
     @test factor(expand((x - c2)^2)) == expand((x - c2)^2)
     @test factor(expand((x - c2)^2); extension = c2) == (x - c2)^2
     @test factor(expand((x - c2 * y) * (x + c2^2 * y + 1)); extension = c2) == (x - c2 * y) * (x + c2^2 * y + 1)
     @test factor(expand((x - z8)^2 * (y + z8^3)); extension = z8) == (x - z8)^2 * (y + z8^3)
-    @test SymJ._coefficient_extension(x^2 + c2 * x) === nothing
-    @test SymJ._coefficient_extension(x^2 + c2 * x + s2) == s2
     # a product of roots, as (-4)^(1/4) is stored: 1 + i
     @test N(subs(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)), x => Sym(7) // 10)) ≈ 0.7^4 + 4
     @test length(factor(x^4 + 4; extension = Sym(-4)^(Sym(1) // 4)).args) == 4
