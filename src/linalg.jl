@@ -1002,7 +1002,7 @@ function _eigen_mult(A::AbstractMatrix)
         end
     end
     λ = Sym(Symbol("_eigλ"))
-    p = factor(charpoly(A, λ))
+    p = _factor_rational(charpoly(A, λ))
     fs = p.kind == MUL ? collect(zip(p.args, p.exps)) : p.kind == POW ? [(p.args[1], p.args[2])] : [(p, ONE)]
     # floats with symbols: a cubic's or quartic's radical formula in floating point loses
     # every digit to cancellation (NaN at sample values; SymPy #22685), so refused
@@ -1142,7 +1142,7 @@ end
 # u with e == u^2 (a square of a polynomial times a rational square), else nothing
 function _square_root(e::Sym)::Union{Nothing,Sym}
     _hassymbol(e) || return nothing
-    q = factor(e)
+    q = _factor_rational(e)
     fs = q.kind == MUL ? collect(zip(q.args, q.exps)) : q.kind == POW ? [(q.args[1], q.args[2])] : [(q, ONE)]
     c = q.kind == MUL ? Sym(q.num) : ONE
     out = ONE
@@ -1549,7 +1549,7 @@ function _svd_parts(A::AbstractMatrix{Sym})
     # roots of a cubic or higher (Cardano's, with complex cube roots for real roots) make
     # null spaces that do not finish: refused
     λ = Sym(Symbol("_svdλ"))
-    p = factor(charpoly(B, λ))
+    p = _factor_rational(charpoly(B, λ))
     for (f, _) in (p.kind == MUL ? collect(zip(p.args, p.exps)) : p.kind == POW ? [(p.args[1], p.args[2])] : [(p, ONE)])
         has(f, λ) || continue
         d = degree(Poly{Sym}(expand(f), [λ]), λ)

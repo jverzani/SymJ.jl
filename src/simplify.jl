@@ -784,7 +784,7 @@ function simplify(r::Relation; assume = nothing)
     # an equation's factors known not to vanish divided out: a(b - c) ~ 0 with a ≠ 0 is
     # b ~ c (SymPy #21108)
     if v.op in (:eq, :ne) && _hassymbol(d)
-        f = try factor(simplify(d; assume)) catch err; err isa ArgumentError || rethrow(); d end
+        f = try _factor_rational(simplify(d; assume)) catch err; err isa ArgumentError || rethrow(); d end
         if f.kind == MUL && length(f.args) >= 2
             keep = [!(_isnonzero(b, A) === true) for b in f.args]
             if !all(keep) && any(keep)
@@ -1684,7 +1684,7 @@ function _factor_or_nothing(e::Sym)::Union{Nothing,Sym}
     n, d = numer_denom(e)
     _expanded_terms(n) > _FACTOR_MAX_TERMS && return nothing
     _ispolylike(n) && (_ispolylike(d) || d.kind == NUMBER) || return nothing
-    with(() -> factor(n) / factor(d), _FACTOR_EXPS => false)
+    with(() -> _factor_rational(n) / _factor_rational(d), _FACTOR_EXPS => false)
 end
 # an upper bound on the number of terms of expand(e) (capped)
 function _expanded_terms(e::Sym)
@@ -2462,7 +2462,7 @@ function _radicals(e::Sym, A::Assumptions)::Sym
                 # each entry of a determinant with Cardano's roots (minutes; SymJOSR). A
                 # time limit that passes is not a failed step.
                 f = try
-                    _with_widening(_factor_sym, b)
+                    _factor_rational(b)
                 catch err
                     err isa Union{TimeLimitExceeded,InterruptException} && rethrow()
                     b
@@ -2499,7 +2499,7 @@ function _denest_cbrt(u::Sym; recurse::Bool = true)::Union{Nothing,Sym}
         return r === nothing ? nothing : r / cbrt(Sym(Nm))
     end
     z = Sym(:_s)
-    f = try factor(z^3 - 3nn * z - 2Sym(a)) catch; return nothing end
+    f = try _factor_rational(z^3 - 3nn * z - 2Sym(a)) catch; return nothing end
     for g in (f.kind == MUL ? f.args : [f])
         g.kind == ADD || continue
         k0, k1 = subs(g, z => 0), diff(g, z)
@@ -2978,7 +2978,7 @@ end
 function _split_positive_radicals(e::Sym, A::Assumptions)::Sym
     function split(b::Sym, q::Sym)
         (q.kind == NUMBER && isexact(q.num) && !isone(_denominator(q.num))) || return nothing
-        f = b.kind == ADD && _hassymbol(b) ? (try factor(b) catch err; err isa InterruptException && rethrow(); b end) : b
+        f = b.kind == ADD && _hassymbol(b) ? (try _factor_rational(b) catch err; err isa InterruptException && rethrow(); b end) : b
         f.kind == MUL || return nothing
         out, rest, hit = ONE, Sym(f.num), false
         for (c, p) in zip(f.args, f.exps)

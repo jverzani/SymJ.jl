@@ -620,7 +620,7 @@ function _param_factors(c::Sym, unknowns)
     _hassymbol(c) || return out
     for part in (numer_denom(c)[1],)
         _hassymbol(part) || continue
-        f = try factor(part) catch err; err isa ArgumentError || rethrow(); part end
+        f = try _factor_rational(part) catch err; err isa ArgumentError || rethrow(); part end
         bs = f.kind == MUL ? [b for (b, p) in zip(f.args, f.exps) if p.kind == NUMBER && p.num > N0] :
              f.kind == POW && f.args[2].kind == NUMBER && f.args[2].num > N0 ? [f.args[1]] : [f]
         for b in bs

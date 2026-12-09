@@ -428,7 +428,7 @@ function _tog(e::Sym)
         nb, db = t
         q >= 0 && return (expand(nb^q), Dict{Sym,Int}(f => m * q for (f, m) in db))
         # 1/(nb/db)^|q|: db^|q| over nb^|q|, nb factored
-        fb = try factor(nb) catch err; err isa ArgumentError || rethrow(); return nothing end
+        fb = try _factor_rational(nb) catch err; err isa ArgumentError || rethrow(); return nothing end
         c = fb.kind == MUL ? Sym(fb.num) : ONE
         fs = fb.kind == MUL ? collect(zip(fb.args, fb.exps)) : fb.kind == POW ? [(fb.args[1], fb.args[2])] : [(fb, ONE)]
         D = Dict{Sym,Int}()

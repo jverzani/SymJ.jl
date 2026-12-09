@@ -752,6 +752,13 @@ end
     @test factor(x^2 - 2; extension = [s2]) == (x + s2) * (x - s2)
     @test factor(x^2 + 1; extension = (im, IM)) == (x + IM) * (x - IM)
     @test factor(x^2 + 1; extension = ()) == x^2 + 1
+    # extension = (): the rationals whatever the coefficients (no default), as SymJ's own
+    # calls factor
+    @test factor(x^2 + 2IM * x - 1; extension = ()) == x^2 + 2IM * x - 1
+    @test factor(x^2 + 2IM * x - 1) == (x + IM)^2
+    @test factor(x^2 - 2s2 * x + 2; extension = ()) == x^2 - 2s2 * x + 2
+    @test SymJ._factor_rational(x^2 + 2IM * x - 1) == x^2 + 2IM * x - 1
+    @test SymJ._factor_rational(x^2 - 1) == (x + 1) * (x - 1)
     @test factor((x^2 - 2) * (x^2 + 1); extension = (s2, im)) == (x + IM) * (x - IM) * (x + s2) * (x - s2)
     @test factor(x^4 - 2x^2 + 9; extension = (s2, im)) == (x + IM + s2) * (x + IM - s2) * (x - IM + s2) * (x - IM - s2)
     @test factor(x^4 - 10x^2 + 1; extension = (s2, s3)) == (x + s2 + s3) * (x + s2 - s3) * (x - s2 + s3) * (x - s2 - s3)

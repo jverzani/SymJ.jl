@@ -717,7 +717,7 @@ function _signs(e::Sym, A::Assumptions)::Union{Nothing,UInt8}
         m = _fm_refine(e, m, A)
     end
     if m !== nothing && count_ones(m) > 1 && e.kind == ADD     # a product of factors?
-        f = try factor(e) catch; e end
+        f = try _factor_rational(e) catch; e end
         if f.kind == MUL
             mf = _smask(f, A)
             mf === nothing || (m &= mf)

@@ -482,7 +482,7 @@ function _unknown_factors_add!(out, vars, b)
     atoms = Set{Sym}()
     _poly_atoms!(atoms, b)
     all(_isnamed, atoms) || return            # a polynomial (no radicals of values found)
-    f = try factor(b) catch err; err isa ArgumentError || rethrow(); b end
+    f = try _factor_rational(b) catch err; err isa ArgumentError || rethrow(); b end
     f.kind in (MUL, POW) && return _unknown_factors_add!(out, vars, f)
     f = _content_free(f)
     ff = f

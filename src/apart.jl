@@ -116,7 +116,7 @@ function _over_common_den(c::Poly{RatFun})
     L = foldl((l, r) -> _lcm_poly(l, r.den), c.coefs; init = one(c.coefs[1].den))
     num = _add_many(mul(Sym(r.num * divexact(L, _unify(r.den, L)[1])), _monomial(c, m))
                     for (m, r) in zip(c.monos, c.coefs))
-    L.monos[1] == 0 ? num / Sym(L) : factor(num) / factor(Sym(L))
+    L.monos[1] == 0 ? num / Sym(L) : _factor_rational(num) / _factor_rational(Sym(L))
 end
 
 # a^(-1) mod m in K[x] (K = ℚ or ℚ(params)), for coprime univariate a and m

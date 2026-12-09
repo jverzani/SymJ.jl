@@ -527,7 +527,7 @@ _infinite(v) = v isa Sym && v.kind == NUMBER && isfloat(v.num) && isinf(Float64(
 # a closed form, factored when that is smaller (n(n + 1)(2n + 1)/6)
 function _present(e::Sym)::Sym
     s = simplify(e)
-    f = try factor(expand(s)) catch; s end
+    f = try _factor_rational(expand(s)) catch; s end
     _nodes(f) <= _nodes(s) ? f : s
 end
 
@@ -716,7 +716,7 @@ function _binomial_theorem(f::Sym, k::Sym, n::Sym)::Union{Nothing,Sym}
         P += a * prod((n - i for i in 0:(j - 1)); init = ONE) * x^j * (1 + x)^(d - j)
     end
     P = expand(P)
-    Pf = try factor(P) catch; P end
+    Pf = try _factor_rational(P) catch; P end
     # a factor uⁿ of p (n the integer upper bound): uⁿ(1 + x)ⁿ = (u(1 + x))ⁿ, so
     # Σ binomial(n, k) xᵏ y^(n-k) is (x + y)ⁿ, not (x/y + 1)ⁿ yⁿ (SymPy #14142)
     if d == 0
@@ -1219,7 +1219,7 @@ function _hyper_product(ρ::Sym, n::Sym, n0::Int)
     C^(n - n0) * gam
 end
 function _roots_with_multiplicity(p::Sym, n::Sym)
-    q = factor(p)
+    q = _factor_rational(p)
     fs = q.kind == MUL ? collect(zip(q.args, q.exps)) : q.kind == POW ? [(q.args[1], q.args[2])] : [(q, ONE)]
     out = Sym[]
     for (b, e) in fs

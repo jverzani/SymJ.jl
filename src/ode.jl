@@ -34,7 +34,7 @@
 # out (x(u″ + u) = 0; SymPy #17397)
 function _ode_drop_factors(eq::Relation, yx::Sym)
     g = eq.lhs - eq.rhs
-    f = g.kind == MUL ? g : (try factor(g) catch err; err isa InterruptException && rethrow(); g end)
+    f = g.kind == MUL ? g : (try _factor_rational(g) catch err; err isa InterruptException && rethrow(); g end)
     f.kind == MUL || return eq
     # (an exponential with y in it, never 0, is dropped too: e^(-2λ)(λ'² - λ'' - 2λ'/r) = 0;
     # SymPy #5279)
@@ -50,7 +50,7 @@ end
 # the factors with y in them of g = 0, when there are two or more (each once), else nothing
 function _ode_y_factors(eq::Relation, yx::Sym)
     g = eq.lhs - eq.rhs
-    f = g.kind == MUL ? g : (try factor(g) catch err; err isa InterruptException && rethrow(); g end)
+    f = g.kind == MUL ? g : (try _factor_rational(g) catch err; err isa InterruptException && rethrow(); g end)
     f.kind == MUL || return nothing
     fs = [b for (b, q) in zip(f.args, f.exps) if has(b, yx) && q.kind == NUMBER && q.num > N0]
     length(fs) >= 2 || return nothing
@@ -875,7 +875,7 @@ function _ode_hyper_match(a::Vector{Sym}, x::Sym)
     c = _ode_tidy(-subs(A1, x => r1) / (α * h))
     sm = _ode_tidy(γ / α)                          # A + B + 1
     AB = _ode_tidy(A0 / α)
-    disc = _ode_tidy(factor(expand((sm - 1)^2 - 4AB)))
+    disc = _ode_tidy(_factor_rational(expand((sm - 1)^2 - 4AB)))
     # (a square's base: (b - a)² gives ₂F₁(a, b; c; x) itself)
     sq = disc.kind == POW && _eq(disc.args[2], Sym(2)) ? disc.args[1] : _ode_tidy(sqrt(disc))
     A, B = _ode_tidy((sm - 1 + sq) / 2), _ode_tidy((sm - 1 - sq) / 2)
@@ -1010,7 +1010,7 @@ end
 function _ode_roots(a::Vector{Sym})
     r = Sym(:_ode_r)
     p = sum(a[k + 1] * r^k for k in 0:(length(a) - 1))
-    fs = _ode_factors(factor(p))
+    fs = _ode_factors(_factor_rational(p))
     out = Tuple{Sym,Int}[]
     for (b, e) in fs
         has(b, r) || continue
@@ -1461,7 +1461,7 @@ end
 function _ode_split(f::Sym, x::Sym, Y::Sym)
     has(f, Y) || return f, ONE
     has(f, x) || return ONE, f
-    fa = try factor(f) catch; f end
+    fa = try _factor_rational(f) catch; f end
     fs = _ode_factors(fa)
     g, h = fa.kind == MUL ? Sym(fa.num) : ONE, ONE
     for (b, p) in fs
@@ -2829,7 +2829,7 @@ function _odesys_fundamental(M, F, t)
     # formulas (Cardano's) in the parameters are too large to use (SymPy #21867)
     if any(_hassymbol, M) && size(M, 1) >= 3
         λs = Sym(:_odesys_lambda)
-        fq = try factor(expand(charpoly(M, λs))) catch err; err isa ArgumentError || rethrow(); nothing end
+        fq = try _factor_rational(expand(charpoly(M, λs))) catch err; err isa ArgumentError || rethrow(); nothing end
         bs = fq === nothing ? Sym[] : fq.kind == MUL ? fq.args : fq.kind == POW ? [fq.args[1]] : [fq]
         deg(b) = (Pb = try Poly{Sym}(b, [λs]) catch; return 0 end; degree(Pb, λs))
         any(b -> has(b, λs) && deg(b) >= 3, bs) && throw(ArgumentError(

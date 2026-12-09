@@ -67,7 +67,7 @@ end
 # roots (radicals), when solve finds them all
 function _monic_divisors(p::Sym, n::Sym; algebraic::Bool = false)
     has(p, n) || return [ONE]
-    f = factor(p)
+    f = _factor_rational(p)
     fs = f.kind == MUL ? collect(zip(f.args, f.exps)) : f.kind == POW ? [(f.args[1], f.args[2])] : [(f, ONE)]
     facs = Tuple{Sym,Int}[]
     for (b, e) in fs
@@ -127,7 +127,7 @@ function _recurrence_solve(p::Vector{Sym}, n::Sym, value)
 end
 function _has_irreducible_nonlinear(c::Sym, n::Sym)
     has(c, n) || return false
-    f = factor(c)
+    f = _factor_rational(c)
     fs = f.kind == MUL ? f.args : f.kind == POW ? [f.args[1]] : [f]
     any(b -> has(b, n) && _xdeg(b, n) >= 2, fs)
 end
@@ -220,7 +220,7 @@ end
 # a summand at its smallest: cancelled, or factored with powers merged (2^(-k-1)/(k+1))
 function _dal_present(e::Sym)
     c = _present_product(cancel(_merge_powers_terms(expand(e))))   # (-1)^(k+1) + (-1)^k = 0
-    f = try _merge_powers(factor(c)) catch; c end
+    f = try _merge_powers(_factor_rational(c)) catch; c end
     _nodes(f) < _nodes(c) ? f : c
 end
 
@@ -392,7 +392,7 @@ function _show_droot(io::IO, e::Sym)
     for i in P.d:-1:0
         c = subs(P.p[i+1], P.k => v)
         iszero(c) && continue
-        c = try factor(c) catch; c end
+        c = try _factor_rational(c) catch; c end
         neg = c.kind == NUMBER ? c.num < N0 : c.kind == MUL ? c.num < N0 :
               (lc = _coef(expand(c), v, _xdeg(c, v)); lc.kind == NUMBER && lc.num < N0)
         t = (neg ? -c : c) * apply_function(P.y, Sym[expand(v + i)])
@@ -605,7 +605,7 @@ function _constant_coefficients(p::Vector{Sym}, n::Sym, value)
     cs = try A \ v catch err; err isa Union{ArgumentError,SingularException} || rethrow(); return nothing end
     S = _add_many(cancel(c) * b for (c, b) in zip(cs, basis))
     # a common power factored out when shorter: 2^n n + 2^n as 2^n (n + 1)
-    F = try factor(S) catch err; err isa ArgumentError || rethrow(); S end
+    F = try _factor_rational(S) catch err; err isa ArgumentError || rethrow(); S end
     (_nodes(F) < _nodes(S) ? F : S), n0
 end
 

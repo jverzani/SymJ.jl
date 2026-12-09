@@ -58,7 +58,8 @@ over the rationals with that number added. A tuple or a vector of such numbers,
 one square root is among the coefficients of `ex`, it is the default; with several of
 them (`sqrt(2)` and `i`, or `sqrt(2)` and `sqrt(3)`) the factoring stays over the
 rationals, each as a symbol of its own, unless `extension` names them. Other roots are
-not a default either.
+not a default either. `extension = ()` is the rationals whatever the coefficients (no
+default).
 
 ```julia
 factor(x^2 + 1; extension = im)             # (x + im)*(x - im)
@@ -103,10 +104,18 @@ function factor(ex::Sym; gcd_method::Symbol = :auto, assume = nothing, extension
     # over ℚ(α) when asked, or when α (i, or a square root of a rational number) is among
     # ex's coefficients
     exts = _extension_list(extension)
-    exts === nothing && (α = _coefficient_extension(ex); α === nothing || (exts = Any[α]))
+    # (the default only when nothing is said: extension = () is the rationals)
+    exts === nothing && extension === nothing && (α = _coefficient_extension(ex); α === nothing || (exts = Any[α]))
     exts === nothing || return _with_widening(_factor_ext, ex, exts; gcd_method)
     _with_widening(_factor_sym, ex; gcd_method)
 end
+# factor over the rationals, whatever the coefficients: for SymJ's own calls, which do
+# not want the default extension unless they ask (a square root among the coefficients
+# sent each radicand of a determinant's entries through factoring over an extension:
+# minutes; SymJOSR)
+_factor_rational(ex::Sym; kws...) = factor(ex; extension = (), kws...)
+_factor_rational(x::Number; kws...) = Sym(x)
+
 # the one α with α² rational (i, √2, …) among the atoms of ex as a polynomial (not inside
 # a function's argument); nothing when there is none, or more than one (ℚ(√2, i) is not
 # factored over: such an expression is factored over the rationals, the roots as symbols).

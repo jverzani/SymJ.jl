@@ -519,7 +519,7 @@ _has_high_root(e::Sym) =
 # N e^(st)/D, (1/(k-1)!) d^(k-1)/ds^(k-1) [N e^(st) / (lead Π_(σ≠ρ) (s - σ))ᵏ] at ρ
 function _ilap_part(N::Sym, D::Sym, s::Sym, t::Sym)::Sym
     q, k = nothing, 0
-    for (b, p) in _ode_factors(factor(D))
+    for (b, p) in _ode_factors(_factor_rational(D))
         has(b, s) || continue
         q === nothing || throw(ArgumentError("inverse_laplace_transform: unexpected denominator $D"))
         q, k = b, _toint(p.num)

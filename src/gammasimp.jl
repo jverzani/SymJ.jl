@@ -200,7 +200,7 @@ end
 # the polynomial factors of numerator and denominator factored, where they split
 function _gfactor(e::Sym)
     n, d = numer_denom(e)
-    split(p) = _ispolylike(p) && (f = factor(p); f.kind == MUL && (length(f.args) > 1 || f.exps[1] != ONE)) ? f : p
+    split(p) = _ispolylike(p) && (f = _factor_rational(p); f.kind == MUL && (length(f.args) > 1 || f.exps[1] != ONE)) ? f : p
     fac(p) = p.kind == MUL ? Sym(p.num) * prod((split(b)^q for (b, q) in zip(p.args, p.exps)); init = ONE) : split(p)
     fac(n) / fac(d)
 end
