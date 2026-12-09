@@ -275,6 +275,14 @@ end
         r = sqrt(r + sqrt(r^2 + 1) + 2)
     end
     @test length(string(r)) > 0
+    # and nested sums of products with coefficients: a term's sort key is found once (the
+    # time doubled with each level, 26 s at depth 19; SymJOSR)
+    let e = x
+        for n in 1:40
+            e = a * (e + n) / (b + x^n) + sin(x)
+        end
+        @test SymJ.with_time_limit(() -> length(string(e)), 20) > 1000
+    end
     # exact eigenvectors for quartic roots through the adjugate (#24057)
     A = Matrix(Sym.(rationalize.([0.0 0 0 0.45; 0.92 0.86 0 0; 0 0.08 0.8 0.83; 0 0.02 0.19 0]))')
     V, λ = LA.eigvecs(A), LA.eigvals(A)
