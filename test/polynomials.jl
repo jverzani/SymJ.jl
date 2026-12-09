@@ -575,6 +575,24 @@ end
     @test_throws ArgumentError Poly(x^3 + x^2, x^2)    # x^3 is no power of x^2
     @test_throws ArgumentError Poly(x^4 + sin(x), x^2)
     @test_throws ArgumentError Poly{Sym}(x^3 + x^2, x^2)
+    # 1/x, sqrt(x), x^(3/2): the powers of x that are powers of the generator
+    Q = Poly(1 / x^2 + 3 / x + 5, 1 / x)
+    @test degree(Q) == 2
+    @test coefficients(Q) == [1, 3, 5]
+    @test gens(Q) == [1 / x]
+    @test Sym(Q) == 1 / x^2 + 3 / x + 5
+    @test Sym(Q * Q) == expand((1 / x^2 + 3 / x + 5)^2)
+    @test coefficients(Poly(x + sqrt(x), sqrt(x))) == [1, 1]
+    @test exponent_vectors(Poly(x^2 + 1, sqrt(x))) == [[4], [0]]
+    @test coefficients(Poly((1 / x + 1)^3, 1 / x)) == [1, 3, 3, 1]        # expanded first
+    @test coefficients(Poly(pg / x^3 + pf, 1 / x)) == [pg, pf]
+    @test coefficients(Poly{Sym}(pg / x^3 + pf, 1 / x)) == [pg, pf]
+    @test exponent_vectors(Poly(y / x + y^2 / x^2, 1 / x, y)) == [[2, 2], [1, 1]]
+    @test degree(Poly(x^3 + x^(Sym(3) // 2), x^(Sym(3) // 2))) == 2
+    @test degree(Poly(1 / x^4 + 1, x^-2)) == 2
+    @test_throws ArgumentError Poly(x + 1 / x, 1 / x)                     # x is no power of 1/x
+    @test_throws ArgumentError Poly(sin(x) / x, 1 / x)
+    @test_throws ArgumentError Poly(x^(Sym(1) // 3) + x, sqrt(x))
 end
 
 @testset "ispolynomial" begin
@@ -589,8 +607,13 @@ end
     no = [(x^2 + sin(x), (x,)), (x^3 + x^2, (x^2,)), (x + 1 / x, (x,)), (x + 1 / x, (1 / x,)), (sqrt(x) + x, (x,)),
           (sin(x)^2 + x, (sin(x),)), (x^y, (x,)), (exp(2x) + x, (exp(x),)), ((x + pa)^3 / (x + 1), (x,)), (sin(x)^3 + 1, (sin(x)^2,)),
           (x^4 * y^3 + y^4, (x^2, y^2)), (pf(x)^2 + x * pf(x), (pf(x),)), (abs(x) + x, (x,)), (x^-2, (x^2,)),
-          # (1/x and sqrt(x) are taken as they are: their other powers are not powers of them)
-          (1 / x^2 + 1 / x, (1 / x,)), (sqrt(x) + x, (sqrt(x),))]
+          # 1/x and sqrt(x) as generators
+          (x + 1 / x, (1 / x,)), (1 / x^3 + 1, (x^-2,)), (sin(x) / x, (1 / x,)), (1 / x + y, (1 / x, 1 / y)),
+          (x^(Sym(1) // 3) + x, (sqrt(x),)), (1 / (x + 1), (1 / x,)), (exp(x) / x, (1 / x,))]
+    append!(yes, [(1 / x^2 + 1 / x, (1 / x,)), (sqrt(x) + x, (sqrt(x),)), (pa / x^3 + pb, (1 / x,)), (1 / x^4 + 1, (x^-2,)),
+                  (x^3 + x^(Sym(3) // 2), (x^(Sym(3) // 2),)), (x^2 + 1, (sqrt(x),)), (sqrt(x) * (sqrt(x) + 1), (sqrt(x),)),
+                  ((1 / x + 1)^3, (1 / x,)), (y / x + y^2 / x^2, (1 / x, y)), (1 / x + 1 / y^2, (1 / x, 1 / y)),
+                  (1 / sqrt(x) + 1 / x, (1 / sqrt(x),)), (1 / pf(x)^2 + 1, (1 / pf(x),)), (x + 1 / x, (x, 1 / x)), (Sym(2), (1 / x,))])
     @test all(c -> SymJ.ispolynomial(c[1], c[2]...), yes)
     @test !any(c -> SymJ.ispolynomial(c[1], c[2]...), no)
     @test all(c -> viaPoly(c[1], c[2]...), yes)

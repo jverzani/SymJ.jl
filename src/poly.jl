@@ -48,7 +48,8 @@ Convert the expression `ex` to a polynomial in `x, y, ...`. Coefficients are `Sy
 when they are all numeric, and `Sym` otherwise (so `Poly(a*x^2 + b, x)` has coefficients
 `a` and `b`). Use `Poly{C}(ex, x, ...)` to choose the coefficient type. `Sym(p)` converts
 back. A generator may be a power `x^k`: `x^(jk)` is then its power `j`, so
-`Poly(a*x^4 + b*x^2 + c, x^2)` has degree 2, and an `x^3` in `ex` is an error. Degrees and the number of generators are unlimited; polynomials whose exponents
+`Poly(a*x^4 + b*x^2 + c, x^2)` has degree 2, and an `x^3` in `ex` is an error. Likewise
+`1/x` or `sqrt(x)`: `Poly(1/x^2 + 1/x, 1/x)` and `Poly(x + sqrt(x), sqrt(x))` have degree 2. Degrees and the number of generators are unlimited; polynomials whose exponents
 fit in 64 bits (`64 ÷ ngens` bits each) are the fast case, and larger ones are packed
 into wider words. Arithmetic on polynomials keeps their packing: `p * q` or `p^k` whose
 exponents do not fit throws an error, while `Poly`, `gcd`, `factor` and the functions
@@ -757,14 +758,75 @@ function Poly(ex, gs::Sym...)
         P = Poly(r[1], r[2]...)
         return _checked_gens(typeof(P)(g, P.layout, P.monos, P.coefs))
     end
+    if _has_root_gens(g)
+        r = _root_gens_rewrite(ex, g)
+        r === nothing && throw(ArgumentError("$ex is not a polynomial in $(join(g, ", "))"))
+        P = Poly(r[1], r[2]...)
+        return typeof(P)(g, P.layout, P.monos, P.coefs)
+    end
     P = _poly_in_powers(nothing, ex, g)
     P === nothing || return P
     _checked_gens(_has_numeric_coefs(ex, g) ? Poly{SymNumber}(ex, g) : Poly{Sym}(ex, g))
 end
 function Poly{C}(ex, gs::Sym...) where {C}
-    P = _poly_in_powers(C, Sym(ex), Sym[gs...])
+    ex, g = Sym(ex), Sym[gs...]
+    if _has_root_gens(g)
+        r = _root_gens_rewrite(ex, g)
+        r === nothing && throw(ArgumentError("$ex is not a polynomial in $(join(g, ", "))"))
+        P = Poly{C}(r[1], r[2]...)
+        return typeof(P)(g, P.layout, P.monos, P.coefs)
+    end
+    P = _poly_in_powers(C, ex, g)
     P === nothing || return P
-    _checked_gens(Poly{C}(Sym(ex), Sym[gs...]))
+    _checked_gens(Poly{C}(ex, g))
+end
+
+# a generator b^q, b a symbol or a function call and q a rational number that is not a
+# positive integer: 1/x, sqrt(x), x^(3/2). In ex expanded, b^e is its power e/q when that
+# is a nonnegative integer (1/x^2 the square of 1/x, x the square of sqrt(x)); a term
+# with another power of b, or with b in some other way, is no polynomial in it.
+_isrootgen(t::Sym) = t.kind == POW && (_isnamed(t.args[1]) || t.args[1].kind == FN) &&
+    t.args[2].kind == NUMBER && isexact(t.args[2].num) && !(_isint(t.args[2].num) && t.args[2].num > N0)
+# (each base once among the generators: with x and 1/x both, they are taken as they are)
+_has_root_gens(g::Vector{Sym}) = any(_isrootgen, g) &&
+    allunique(Sym[_isrootgen(t) || _ispowergen(t) ? t.args[1] : t for t in g])
+# t = rest * b^p with rest free of b: (p, rest), or nothing
+function _split_power(t::Sym, b::Sym)
+    has(t, b) || return ZERO, t
+    _eq(t, b) && return ONE, ONE
+    if t.kind == POW
+        return _eq(t.args[1], b) && t.args[2].kind == NUMBER && isexact(t.args[2].num) ? (t.args[2], ONE) : nothing
+    end
+    t.kind == MUL || return nothing
+    i = findfirst(a -> _eq(a, b), t.args)
+    (i === nothing || t.exps[i].kind != NUMBER || !isexact(t.exps[i].num)) && return nothing
+    rest = t / _mkpow(b, t.exps[i])
+    has(rest, b) ? nothing : (t.exps[i], rest)
+end
+# ex with a fresh symbol for each such generator, and the generators with those symbols;
+# nothing when ex is no polynomial in them. No error is thrown.
+function _root_gens_rewrite(ex::Sym, g::Vector{Sym})
+    e = expand(ex)
+    ts, seen = copy(g), e + _add_many(g)
+    for i in eachindex(g)
+        _isrootgen(g[i]) || continue
+        ts[i] = _fresh_dummy(seen)
+        seen += ts[i]
+    end
+    out = Sym[]
+    e.kind == ADD && !iszero(e.num) && push!(out, Sym(e.num))     # (a sum's number is not among its terms)
+    for t in _terms(e)
+        for i in eachindex(g)
+            _isrootgen(g[i]) || continue
+            r = _split_power(t, g[i].args[1])
+            r === nothing && return nothing
+            j = r[1] / g[i].args[2]
+            _nonneg_int(j) || return nothing
+            t = r[2] * ts[i]^j
+        end
+        push!(out, t)
+    end
+    _add_many(out), ts
 end
 
 # a generator b^u (u with symbols): its powers b^(k u) in ex as powers of it, through a
@@ -792,7 +854,8 @@ Is `ex` a polynomial in the generators `x, y, ...`: would `Poly(ex, x, y, ...)` 
 one? The answer comes without an error being thrown and caught, so it is cheap to ask
 many times. The coefficients may be any expressions free of the generators. A generator
 may be an expression (`sin(x)`, whose symbols must then not be in a coefficient) or a
-power `x^k` (every power of `x` in `ex`, once expanded, must be a multiple of `k`).
+power `x^k`, `1/x`, `sqrt(x)` (every power of `x` in `ex`, once expanded, must be a
+power of the generator).
 Not exported.
 
 ```julia
@@ -812,6 +875,11 @@ function ispolynomial(ex, gs::Sym...)
     end
     r = _symbolic_power_gens(ex, g)
     r === nothing || ((ex, g) = r)
+    if _has_root_gens(g)
+        r = _root_gens_rewrite(ex, g)
+        r === nothing && return false
+        ex, g = r
+    end
     bs, ks = g, Int[]
     if any(_ispowergen, g)
         b2 = Sym[_ispowergen(t) ? t.args[1] : t for t in g]
