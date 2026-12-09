@@ -1104,6 +1104,8 @@ function _simplify_symbolic(e::Sym, A::Assumptions)::Sym
     expansion(x) = _bigpower(x) || huge ? nothing : expand(x)   # (x + y)^30 expanded never wins
     simplify_rational(x) = huge ? nothing : SymJ.simplify_rational(x)
     function consider(g)
+        # (the time limit passed: the best form so far is the answer, no more are tried)
+        time_remaining_before_limit() == 0.0 && return
         c = try g(e) catch err; err isa InterruptException && rethrow(); nothing end
         c isa Sym || return
         c = _refine(c, A)
@@ -1799,6 +1801,7 @@ _negated_exponent(p::Sym) = p.kind == MUL ? p.num < N0 :
 function _powers(e::Sym, A::Assumptions)
     isempty(e.args) && return e
     if e.kind == MUL
+        _check_deadline()
         # factors grouped by a common non-integer exponent; within a group, positive
         # numbers and nonnegative quantities multiply under one power
         groups = Dict{Sym,Vector{Sym}}()
@@ -2454,7 +2457,16 @@ function _radicals(e::Sym, A::Assumptions)::Sym
                 return expand((conj / norm)^Sym(-q.num))
             end
             if !isone(_denominator(q.num)) && _hassymbol(b) && _ispolylike(b)
-                f = try factor(b) catch; b end                  # a power under the root
+                # a power under the root. Over the rationals: the default extension of
+                # factor (an i or a square root among b's coefficients) is not wanted for
+                # each entry of a determinant with Cardano's roots (minutes; SymJOSR). A
+                # time limit that passes is not a failed step.
+                f = try
+                    _with_widening(_factor_sym, b)
+                catch err
+                    err isa Union{TimeLimitExceeded,InterruptException} && rethrow()
+                    b
+                end
                 return f^q
             end
         end

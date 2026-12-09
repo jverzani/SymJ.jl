@@ -19,7 +19,7 @@
 struct _AlgF
     v::Sym
 end
-_algnorm(e::Sym) = expand(simplify_radicals(simplify_powers(expand(e))))
+_algnorm(e::Sym) = (_check_deadline(); expand(simplify_radicals(simplify_powers(expand(e)))))
 Base.:+(a::_AlgF, b::_AlgF) = _AlgF(_algnorm(a.v + b.v))
 Base.:-(a::_AlgF, b::_AlgF) = _AlgF(_algnorm(a.v - b.v))
 Base.:-(a::_AlgF) = _AlgF(-a.v)
@@ -237,8 +237,11 @@ function _bareiss_det(M::Matrix)
             M[k, :], M[p, :] = M[p, :], M[k, :]
             sgn = -sgn
         end
-        for i in (k + 1):n, j in (k + 1):n
-            M[i, j] = divexact(M[k, k] * M[i, j] - M[i, k] * M[k, j], prev)
+        for i in (k + 1):n
+            _check_deadline()
+            for j in (k + 1):n
+                M[i, j] = divexact(M[k, k] * M[i, j] - M[i, k] * M[k, j], prev)
+            end
         end
         prev = M[k, k]
     end
@@ -258,9 +261,11 @@ function _elim_det(M::Matrix)
             M[k, :], M[p, :] = M[p, :], M[k, :]
             d = -d
         end
+        _check_deadline()
         d *= M[k, k]
         piv = inv(M[k, k])
         for i in (k + 1):n
+            _check_deadline()
             iszero(M[i, k]) && continue
             f = M[i, k] * piv
             for j in (k + 1):n

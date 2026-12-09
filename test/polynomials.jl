@@ -148,6 +148,17 @@
     # univariate factoring (prime choice, Hensel lifting, recombination, van Hoeij) checks it too:
     # factor(e^512 - 3^400) ran 278 s under a 1 s limit (SymJOSR)
     @test_throws TL SymJ.with_time_limit(() -> factor(g[1]^64 - big(3)^50), 0)
+    # determinants with radical entries and the elimination of radicals check the limit
+    # too, and a simplify whose time has passed returns the best form so far: no more
+    # forms are tried (a simplify under a 60 s limit took 147 s; SymJOSR)
+    let s2 = sqrt(Sym(2)), s3 = sqrt(Sym(3))
+        M = [s2 x 1 s3; 1 s2*x s3 2; x 1 s2 s3*x; s3 x^2 1 s2+s3]
+        @test_throws TL SymJ.with_time_limit(() -> SymJ.LinearAlgebra.det(M), 0)
+        @test_throws TL SymJ.with_time_limit(() -> SymJ.simplify_denominator(1 / (1 + Sym(2)^(Sym(1) // 3) + Sym(3)^(Sym(1) // 3) * x)), 0)
+        e = (x^2 - 1) / (x - 1) + sin(x)^2 + cos(x)^2
+        @test SymJ.with_time_limit(() -> simplify(e), 0) == e
+        @test simplify(e) == x + 2
+    end
     # expand of a polynomial with numeric coefficients (through Poly's multinomial power)
     @test_throws TL SymJ.with_time_limit(() -> expand((g[1] + g[2] + g[3] + g[4] + g[5] + g[6] + 7)^12), 0)
     # a single-term argument: no algorithm
