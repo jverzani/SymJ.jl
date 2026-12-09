@@ -379,11 +379,18 @@ end
     # a bound slot whose value is 1 takes no factors in a product
     @test match(SymJ.pattern(:(h(~c, ~c * a))), h(1, a)) == Dict(:c => 1)
     @test match(SymJ.pattern(:(~!c - ~!c * a)), 1 - a) == Dict(:c => 1)
-    # a power of a product with a slot stays a power in the pattern, whatever the exponent
-    # (it was multiplied out, and matched nothing; SymJOSR)
+    # a power of a product with a slot stays a power in the pattern when the exponent is
+    # not an integer (it was multiplied out, and matched nothing; SymJOSR); an integer
+    # exponent is distributed, as in expressions
     @test match(SymJ.pattern(:((~!b * sin(x))^(3 // 2))), sin(x)^(3 // 2)) == Dict(:b => 1)
     @test match(SymJ.pattern(:((~!b * sin(x))^(-3 // 2))), sin(x)^(-3 // 2)) == Dict(:b => 1)
-    @test match(SymJ.pattern(:((~!b * sin(~u))^2)), sin(a)^2) == Dict(:b => 1, :u => a)
+    @test match(SymJ.pattern(:((~u * ~v)^(-1))), 1 / (cos(x) * x)) !== nothing
+    @test match(SymJ.pattern(:((~u * ~v)^(-1))), 1 / (cos(x) * x)) == match(SymJ.pattern(:(1 / (~u * ~v))), 1 / (cos(x) * x))
+    @test match(SymJ.pattern(:((~b * sin(~u))^2)), a^2 * sin(x)^2) == Dict(:b => a, :u => x)
+    @test match(SymJ.pattern(:(((~!b * sin(x))^(3 // 2) * sqrt(~c))^(-1))), 1 / (sin(x)^(3 // 2) * sqrt(a))) == Dict(:b => 1, :c => a)
+    @test match(SymJ.pattern(:(cos(x) / ((~!b * sin(x))^(3 // 2) * sqrt(~c)))), cos(x) / (sin(x)^(3 // 2) * sqrt(a))) == Dict(:b => 1, :c => a)
+    @test match(SymJ.pattern(:((~!b * sin(x))^(3 // 2) * cos(x))), sin(x)^(3 // 2) * cos(x)) == Dict(:b => 1)
+    @test match(SymJ.pattern(:(((~!b * sin(x))^(3 // 2))^2)), a^3 * sin(x)^3) == Dict(:b => a)
     @test match(SymJ.pattern(:((~!b * sin(x))^(1 // 2))), sqrt(a * sin(x))) == Dict(:b => a)
     @test match(SymJ.pattern(:((~!b * sin(x))^(~n))), sin(x)^(3 // 2)) == Dict(:b => 1, :n => Sym(3) / 2)
     @test (SymJ.@rule (~!b * cos(~u))^(5 // 2) => ~b + ~u)(cos(x)^(5 // 2)) == 1 + x
