@@ -16,12 +16,15 @@ else
     Base.show(io::IO, x::Sym) = _show_entry(io, x)
 end
 _show_entry(io::IO, x::Sym) = _SHOW_MEMO[] === nothing ?
-    with(() -> _show(io, x, 0), _SHOW_MEMO => (IdDict{Sym,String}(), IdDict{Sym,Float64}())) : _show(io, x, 0)
+    with(() -> _show(io, x, 0), _SHOW_MEMO => (IdDict{Sym,String}(), IdDict{Sym,Float64}(), IdDict{Sym,String}())) : _show(io, x, 0)
 
 # within one show: the subexpressions' strings and degrees that order terms, each found
 # once (sorting a sum's terms printed each subexpression again at every level above it:
 # exponential for a deep tower of radicals; SymPy #24565)
-const _SHOW_MEMO = ScopedValue{Union{Nothing,Tuple{IdDict{Sym,String},IdDict{Sym,Float64}}}}(nothing)
+# (the third: a term's sort key, its printed form as a product without the coefficient,
+# by the sum's key for the term: the term itself is built anew at each printing, and its
+# key printed again at every level above made the time double with each level of nesting)
+const _SHOW_MEMO = ScopedValue{Union{Nothing,Tuple{IdDict{Sym,String},IdDict{Sym,Float64},IdDict{Sym,String}}}}(nothing)
 function _memo_str(x::Sym)
     m = _SHOW_MEMO[]
     m === nothing ? sprint(_show, x, 0) : get!(() -> sprint(_show, x, 0), m[1], x)
@@ -168,7 +171,10 @@ function _show_mul(io::IO, c::SymNumber, bases::Vector{Sym}, exps::Vector{Sym})
 end
 
 function _show_add(io::IO, x::Sym)
-    terms = _display_sort(Sym[_with_coef(x.coefs[i], x.args[i]) for i in eachindex(x.args)])
+    terms = Sym[_with_coef(x.coefs[i], x.args[i]) for i in eachindex(x.args)]
+    # (as _display_sort, the sort keys kept by the sum's own keys)
+    keys = [(-_degree(terms[i]), _sortstring(terms[i], x.args[i])) for i in eachindex(terms)]
+    terms = terms[sortperm(keys)]
     iszero(x.num) || push!(terms, Sym(x.num))
     for (i, t) in enumerate(terms)
         s = sprint(_show, t, P_ADD)
@@ -215,5 +221,12 @@ end
 # sort key that ignores a leading coefficient, so `2x` sorts with `x`
 function _sortstring(x::Sym)
     x.kind == MUL || return _memo_str(x)
-    sprint(_show_mul, N1, x.args, x.exps)
+    m = _SHOW_MEMO[]
+    m === nothing ? sprint(_show_mul, N1, x.args, x.exps) : get!(() -> sprint(_show_mul, N1, x.args, x.exps), m[3], x)
+end
+# the same for the term t of a sum, the coefficient times key: kept by key
+function _sortstring(t::Sym, key::Sym)
+    (t === key || t.kind != MUL) && return _sortstring(t)
+    m = _SHOW_MEMO[]
+    m === nothing ? sprint(_show_mul, N1, t.args, t.exps) : get!(() -> sprint(_show_mul, N1, t.args, t.exps), m[3], key)
 end
