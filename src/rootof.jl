@@ -33,16 +33,34 @@ function _dense_coefs(P::Poly{C}) where {C}
 end
 
 # the roots of the squarefree polynomial with integer coefficients c (the constant first)
-# to about 70 digits, a real root with imaginary part 0, in RootOf's order
+# to about 70 digits, a real root with imaginary part 0, in RootOf's order. Kept: a value
+# is asked for at every occurrence of a RootOf in an expression, and again at each
+# precision N tries.
+const _ROOTS_CACHE = Dict{Vector{BigInt},Vector{Complex{BigFloat}}}()
+const _ROOTS_LOCK = ReentrantLock()
 function _ordered_roots(c::Vector{BigInt})
+    z = lock(() -> get(_ROOTS_CACHE, c, nothing), _ROOTS_LOCK)
+    z === nothing || return z
+    z = _ordered_roots_compute(c)
+    lock(_ROOTS_LOCK) do
+        length(_ROOTS_CACHE) >= 512 && empty!(_ROOTS_CACHE)
+        _ROOTS_CACHE[copy(c)] = z
+    end
+    z
+end
+function _ordered_roots_compute(c::Vector{BigInt})
     setprecision(BigFloat, 256) do
         C = Complex{BigFloat}
         n = length(c) - 1
         m = C[C(a) / c[end] for a in c]
-        z = _aberth(m, 1e-60)::Vector{C}
+        # as _numeric_roots: the iteration in Float64 unless the coefficients are out of
+        # its range or the degree is high, then Newton's method at 256 bits
+        nzm = [abs(b) for b in m if !iszero(b)]
+        wide = any(b -> !(1e-290 < b < 1e290), nzm) || maximum(nzm) / minimum(nzm) > 1e80 || n >= 16
+        z = (wide ? _aberth(m, 1e-60) : C.(_aberth(ComplexF64.(m), 1e-15)))::Vector{C}
         dm = C[k * m[k+1] for k in 1:n]
         for k in eachindex(z)
-            for _ in 1:10
+            for _ in 1:12
                 _check_deadline()
                 d = evalpoly(z[k], dm)
                 iszero(d) && break
@@ -149,8 +167,23 @@ function _rootof_value(args...)
     k = Int(real(args[end]))
     k == 0 && throw(DomainError(k, "RootOf without an index is some root, not said which: it has no value"))
     all(a -> isinteger(real(a)) && iszero(imag(a)), args) || throw(DomainError(args, "RootOf: the coefficients are not integers"))
-    z = _ordered_roots(BigInt[big(real(a) isa Integer ? real(a) : round(BigInt, real(a))) for a in reverse(args[1:(end-1)])])[k]
+    c = BigInt[big(real(a) isa Integer ? real(a) : round(BigInt, real(a))) for a in reverse(args[1:(end-1)])]
+    z = _ordered_roots(c)[k]
     T = any(a -> a isa Union{BigFloat,Complex{BigFloat}}, args) ? BigFloat : Float64
+    # at a precision beyond the kept roots' (N raising it to decide a zero): Newton's
+    # method from the kept root, at that precision
+    if T === BigFloat && precision(BigFloat) > 250
+        isreal0 = iszero(imag(z))
+        z = Complex{BigFloat}(z)
+        dc = BigInt[j * c[j+1] for j in 1:(length(c)-1)]
+        tol = big(2.0)^(8 - precision(BigFloat))
+        for _ in 1:20
+            δ = evalpoly(z, c) / evalpoly(z, dc)
+            z -= δ
+            abs(δ) <= tol * max(1, abs(z)) && break
+        end
+        isreal0 && (z = Complex{BigFloat}(real(z)))
+    end
     iszero(imag(z)) && !any(a -> a isa Complex, args) ? T(real(z)) : Complex{T}(z)
 end
 register_function!(:RootOf; julia = _rootof_value)

@@ -863,6 +863,9 @@ end
     @test allunique(rs)
     @test string(rs[1]) == "RootOf(_Z^5 - _Z - 1, 1)"
     @test SymJ.evalf(rs[1], BigFloat) ≈ big"1.167303978261418684256045899854842180720560371525489039140082449275651903429536"
+    # the value follows the precision asked for (N raises it to decide a zero)
+    @test setprecision(() -> abs(SymJ.evalf(rs[2]^5 - rs[2] - 1, BigFloat)) < big(2.0)^-1900, BigFloat, 2000)
+    @test iszero(N(rs[1]^5 - rs[1] - 1))
     @test isempty(SymJ.free_symbols(rs[1]))
     @test diff(rs[1] * x^2, x) == 2 * rs[1] * x
     @test N(rs[1] + sqrt(Sym(2))) ≈ 1.1673039782614187 + sqrt(2)
@@ -899,10 +902,10 @@ end
     r1, v = rs[1], SymJ.RootOf(p5, x)
     @test factor(p5; extension = r1) == (x - r1) * (x^4 + r1 * x^3 + r1^2 * x^2 + r1^3 * x + r1^4 - 1)
     @test factor(p5; extension = v) == (x - v) * (x^4 + v * x^3 + v^2 * x^2 + v^3 * x + v^4 - 1)
-    @test factor(x^5 - y^4 * x - y^5; extension = r1).args[1] == x - r1 * y
+    @test x - r1 * y in factor(x^5 - y^4 * x - y^5; extension = r1).args      # (in, not a position: the order is by hash)
     @test factor(expand((x - r1) * (x + r1^2 + 1)); extension = r1) == (x - r1) * (x + r1^2 + 1)
     @test factor(x^5 - x - 1 + r1 - r1) == p5                                            # not asked for
-    @test factor(p5; extension = rs[2]).args[1] == x - rs[2]
+    @test x - rs[2] in factor(p5; extension = rs[2]).args
     @test gcd(p5, x^2 - 2r1 * x + r1^2; extension = r1) == x - r1
     @test cancel(p5 / (x - r1); extension = r1) == x^4 + r1 * x^3 + r1^2 * x^2 + r1^3 * x + r1^4 - 1
     ap = apart(1 / ((x - r1) * (x + 1)); extension = r1)
