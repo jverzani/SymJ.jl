@@ -515,6 +515,14 @@ interface works with SymJ equations.
   implementation works at worst-case precision in MPFR intervals and redoes the Möbius
   transform of the original polynomial at each node. Clusters of very close roots make bisection deep
   (where ANewDsc's Newton steps help).
+- **Exact roots with multiplicities** (`SymJ.roots`, in `src/realroots.jl`): a vector of
+  `root => multiplicity`, complex roots included. The square-free factors give the
+  multiplicities and `solve` the (simple) roots of each factor, so a root is whatever
+  `solve` returns, a `RootOf` included, and an equation `solve` cannot finish is an
+  error rather than a partial answer: the multiplicities always add up to the degree.
+  A root or `i` among the coefficients is a symbol of its own to the factorization,
+  which can then miss a repeated root (`x² - 2√2 x + 2`); when the count falls short of
+  the degree, each root's multiplicity is taken from how many derivatives vanish at it.
 - **Numeric roots of other equations** (`src/fsolve.jl`, `src/chebzeros.jl`):
   `SymJ.fsolve`, after Maple's. `solve` stays exact (an equation with no exact method is
   an error that points to `fsolve`), and `fsolve` is its numeric counterpart. A

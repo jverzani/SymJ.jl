@@ -207,3 +207,76 @@ function _rr_refine(c::Vector{BigInt}, lo::Rational{BigInt}, hi::Rational{BigInt
     end
     (lo, hi)
 end
+
+"""
+    SymJ.roots(p, x)
+
+The roots of the polynomial `p` in `x` with their multiplicities: a vector of
+`root => multiplicity`, the roots exact, distinct and complex ones included, as
+[`solve`](@ref) finds them (a [`SymJ.RootOf`](@ref) for a root with no closed form).
+Other symbols in `p` are parameters, taken to be generic. The multiplicities add up to
+the degree of `p`; an error is thrown when not all of the roots can be found. The
+coefficients must be exact. Not exported.
+
+```julia
+@syms x a
+SymJ.roots((x - 1)^2 * (x^2 + 1), x)      # [-im => 1, im => 1, 1 => 2]
+SymJ.roots(x^3 * (x - a)^2, x)            # [a => 2, 0 => 3]
+Dict(SymJ.roots(x^2 * (x - 1), x))        # for looking up a root's multiplicity
+```
+
+See [`SymJ.real_roots`](@ref) for the real roots as floating-point numbers.
+"""
+function roots(p, x::Sym)
+    _isnamed(x) || throw(ArgumentError("roots: $x is not a symbol"))
+    q = expand(Sym(p))
+    iszero(q) && throw(ArgumentError("roots: the zero polynomial has every number as a root"))
+    # (a multiplicity means nothing for rounded coefficients)
+    inexact = Ref(false)
+    _mapfloats(f -> (inexact[] = true; f), q)
+    inexact[] && throw(ArgumentError("roots: the coefficients must be exact; for numeric roots use SymJ.fsolve"))
+    ispolynomial(q, x) || throw(ArgumentError("roots: $p is not a polynomial in $x"))
+    n = _xdeg(q, x)
+    out = Pair{Sym,Int}[]
+    n == 0 && return out
+    # the squarefree factors give the multiplicities; a factor's roots are simple
+    atoms = Set{Sym}()
+    if _poly_atoms!(atoms, q)
+        gs = sort!(collect(atoms); lt = _lt)
+        P = Poly{SymNumber}(q, gs)
+        for (f, m) in _with_widening(_factor_squarefree_poly, P)[2]
+            fs = Sym(f)
+            has(fs, x) || continue
+            for r in _roots_distinct(fs, x)
+                push!(out, r => m)
+            end
+        end
+    else
+        out = Pair{Sym,Int}[r => 1 for r in _roots_distinct(q, x)]
+    end
+    # roots or i among the coefficients are symbols of their own to the factorization, so
+    # a repeated root may be missed (x² - 2√2 x + 2): the multiplicity of each root is
+    # then how many derivatives vanish at it
+    if sum(last, out; init = 0) != n
+        rs = unique!(Sym[first(rm) for rm in out])
+        out = Pair{Sym,Int}[r => _root_multiplicity(q, x, r, n) for r in rs]
+    end
+    sum(last, out; init = 0) == n || throw(ArgumentError("roots: could not find all $n roots of $p in $x"))
+    sort!(out; by = last)
+end
+
+function _roots_distinct(f::Sym, x::Sym)
+    rs = solve(f ~ 0, x)
+    rs isa AbstractVector || throw(ArgumentError("roots: the roots of $f in $x depend on its parameters"))
+    unique!(Sym[r for r in rs])
+end
+
+function _root_multiplicity(q::Sym, x::Sym, r::Sym, n::Int)
+    m, d = 1, q
+    while m < n
+        d = diff(d, x)
+        iszero(simplify(expand(subs(d, x => r)))) || break
+        m += 1
+    end
+    m
+end
