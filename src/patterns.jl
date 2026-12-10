@@ -185,13 +185,26 @@ struct _PNode
     divides::Bool            # a product's coefficient divides into its slots
     optional::Bool           # a product ~!b*t, t literal: as a sum's term, absent when b = 0
     need::Int                # a sum's terms or a product's factors a subject needs at least
+    # a product with a factor (P₁*P₂)^~!r: (the exponent's node, the product with that
+    # factor replaced by P₁ and P₂), what the product is when r takes its default 1
+    flat::Vector{Tuple{_PNode,_PNode}}
 end
 function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
              literals = Sym[], slots = _PNode[], divides = false)
     optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
     need = kind == _P_ADD || kind == _P_MUL ?
         length(literals) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
-    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need)
+    flat = Tuple{_PNode,_PNode}[]
+    if kind == _P_MUL
+        for (i, q) in enumerate(kids)
+            (q.kind == _P_POW && q.kids[1].kind == _P_MUL && q.kids[2].kind == _P_SLOT) || continue
+            b = q.kids[1]
+            push!(flat, (q.kids[2], _PN(_P_MUL, sym; num = num * b.num, kids = [kids[1:(i - 1)]; b.kids; kids[(i + 1):end]],
+                                        literals = [literals; b.literals], slots = [slots; b.slots],
+                                        divides = divides || b.divides)))
+        end
+    end
+    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need, flat)
 end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
@@ -490,6 +503,15 @@ function _quickfail(p::_PNode, s::Sym)
 end
 
 function _pm_ac(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
+    _pm_ac1(p, s, B, k) && return true
+    # a factor (P₁*P₂)^~!r with r = 1 is the factors P₁ and P₂, each matching elements of
+    # its own: ~!e*((~!a + ~!b*x)^~!p*(~!c + ~!d*x)^~!q)^~!r against (x + 1)/(B*x + A)
+    for (pe, q) in p.flat
+        _exp_one(pe, B) && _bind(B, pe.name, ONE, pe.pred, _gmatch(q, s, k)) && return true
+    end
+    false
+end
+function _pm_ac1(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
     _quickfail(p, s) && return false
     elems = _ac_elems(p, s)
     elems === nothing && return false
