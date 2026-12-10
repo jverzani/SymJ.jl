@@ -1234,6 +1234,34 @@ end
     @test_throws ArgumentError RR(sin(x), x)
 end
 
+@testset "roots with multiplicities" begin
+    R = SymJ.roots
+    @syms a
+    @test R((x - 1)^2 * (x^2 + 1), x) == [-im => 1, im => 1, 1 => 2]
+    @test R(x^3 * (x - a)^2, x) == [a => 2, 0 => 3]
+    @test R(x^2 - 2, x) == [-sqrt(Sym(2)) => 1, sqrt(Sym(2)) => 1]
+    @test R(2 * (x - 1 // 2)^3, x) == [Sym(1 // 2) => 3]
+    @test R(Sym(5), x) == Pair{Sym,Int}[]
+    @test R(a, x) == Pair{Sym,Int}[]
+    @test Dict(R(x^2 * (x - 1), x))[Sym(0)] == 2
+    # a root among the coefficients: the repeated root is found by derivatives
+    @test R(x^2 - 2 * sqrt(Sym(2)) * x + 2, x) == [sqrt(Sym(2)) => 2]
+    @test R(x^2 - 2im * x - 1, x) == [Sym(im) => 2]
+    # roots with no closed form
+    r5 = R((x^5 - x - 1)^2 * (x - 3), x)
+    @test length(r5) == 6
+    @test r5[1] == (3 => 1)
+    @test all(rm -> rm.second == 2, r5[2:end])
+    @test first.(r5[2:end]) == [SymJ.RootOf(x^5 - x - 1, x, k) for k in 1:5]
+    @test sum(last, R(expand((x^2 - 3)^2 * (x^3 - 2) * (x + 1)^4), x)) == 11
+    @test_throws ArgumentError R(Sym(0), x)
+    @test_throws ArgumentError R(sin(x), x)
+    @test_throws ArgumentError R(1 / x, x)
+    @test_throws ArgumentError R(x^2 - 2.5, x)
+    @test_throws ArgumentError R(x^2 - 1, x + 1)
+    @test_throws ArgumentError R(x^5 + a * x + 1, x)
+end
+
 @testset "together" begin
     T = SymJ.together
     @test T((x + 1) / x + 1 / (x + 1)) == (x^2 + 3x + 1) / (x * (x + 1))

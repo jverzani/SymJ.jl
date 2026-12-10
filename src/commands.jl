@@ -7,7 +7,7 @@
 const _COMMANDS = (
     # solving
     :solveset, :fsolve, :rsolve, :dsolve, :infinitesimals, :linear_eq_to_matrix,
-    :real_roots, :root_intervals, :lambertw,
+    :real_roots, :root_intervals, :roots, :lambertw,
     # calculus
     :summation, :harmonic, :residue, :Integral, :laplace_transform,
     :inverse_laplace_transform, :piecewise, :piecewise_fold, :heaviside, :dirac,
