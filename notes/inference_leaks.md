@@ -58,6 +58,12 @@ reaches SymJ's `<`; they invalidated 410 compiled methods, 255 of them in the co
 and a barrier in them saved only ~0.7 s of ~9 s); 1.49 s after also removing
 `convert(::Type{Sym}, ::Sym)` (Base's `convert(::Type{T}, ::T)` does the same).
 
+The `>`/`>=` removal is for Julia 1.13 on only (`@static if VERSION < v"1.13-"` keeps
+the methods on 1.12): without them, 1.12's inference in SymJ's own precompile ran away
+(CI's 1.12 job timed out on #309; locally with CI's flags, `main` 300 s, the removal
+alone > 1200 s, the `convert` removal alone 353 s, at load ~7). A sample of the stuck
+process showed only `abstract_call_known` and full GCs.
+
 The rest: Pkg loads after SymJ and 490 of its cached instances are rejected. The causes
 are `hash` and `convert` methods on `Sym`, `Poly` and `Relation`, which invalidate
 Base's `hash(::Function, ::UInt)` and `convert(::Type{<:Function}, ::Function)` because

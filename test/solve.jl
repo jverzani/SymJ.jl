@@ -343,16 +343,18 @@
     @test_throws ArgumentError x >= 1
     @test occursin("≪", (try x < 1 catch e; sprint(showerror, e) end))
     @test occursin("≧", (try x >= 1 catch e; sprint(showerror, e) end))
-    # `x > 0` reaches SymJ as `0 < x`; the message also names the direction typed
+    # `x > 0` reaches SymJ as `0 < x` (from Julia 1.13 on); the message also names the
+    # direction typed
     @test occursin("x ≫ 0", (try x > 0 catch e; sprint(showerror, e) end))
     @test occursin("x ≧ 1", (try x >= 1 catch e; sprint(showerror, e) end))
     @test occursin("x ≪ 1", (try x < 1 catch e; sprint(showerror, e) end))
     @test Sym(3) > 2
     @test !(2 >= Sym(3))
-    # no SymJ methods for > and >= (Base's y < x, y <= x): one would invalidate
-    # inference of `a > 0` outside SymJ (notes/inference_leaks.md)
-    @test !any(m -> m.module === SymJ, methods(>))
-    @test !any(m -> m.module === SymJ, methods(>=))
+    # from Julia 1.13 on, no SymJ methods for > and >= (Base's y < x, y <= x): one would
+    # invalidate inference of `a > 0` outside SymJ (notes/inference_leaks.md); on 1.12
+    # they stay, as without them SymJ's precompile runs away
+    @test VERSION < v"1.13-" || !any(m -> m.module === SymJ, methods(>))
+    @test VERSION < v"1.13-" || !any(m -> m.module === SymJ, methods(>=))
     @test !any(m -> m.module === SymJ, methods(convert, (Type{Sym}, Sym)))
 
     # systems of inequalities: one unknown (sets), several (cylindrical, linear)
