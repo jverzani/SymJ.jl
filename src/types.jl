@@ -364,6 +364,8 @@ Base.zero(::Sym) = ZERO
 Base.one(::Type{Sym}) = ONE
 Base.one(::Sym) = ONE
 
-Base.convert(::Type{Sym}, x::Sym) = x
+# convert(::Type{Sym}, ::Sym) is Base's convert(::Type{T}, ::T): a SymJ method would
+# invalidate Base's convert(::Type{<:Function}, ::Function), and code loaded after SymJ
+# (Pkg) that calls it
 Base.convert(::Type{Sym}, x::Number) = Sym(x)
 Base.promote_rule(::Type{Sym}, ::Type{<:Number}) = Sym
