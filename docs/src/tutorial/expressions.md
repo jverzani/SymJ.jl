@@ -205,7 +205,7 @@ sin(Sym(π) / 4), log(Sym(1)), sin(Sym(2))
 
 To work with these symbolic values in the rest of the Julia ecosystem, there are numerous ways to produce related values.
 
-In SymJ, symbolic expressions are subtypes of `Function` (that is, `Sym <: Function`) and have an associated call syntax. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
+In SymJ, symbolic expressions are callable, though they are not subtypes of `Function`. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:
 
 ```@example tut
 ex, ex1 = Sym(2)^8, sqrt(Sym(2))
@@ -349,7 +349,7 @@ The use of pairs is a shortcut notation for `subs`.
 
 ## Plotting
 
-Since an expression in zero or one variable is callable, it can be passed where a function is expected, for instance to a plotting package:
+Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. Plots takes an expression as it takes a function (SymJ adds recipes when Plots is loaded), in the forms `plot(ex, a, b)`, `plot(ex)`, `plot(ex, xs)`, `plot([ex1, ex2], a, b)`, and `plot(ex1, ex2, a, b)` for a parametric curve:
 
 ```julia
 using Plots

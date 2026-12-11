@@ -292,10 +292,22 @@ end
     @test f(x)(Sym(2)) == f(Sym(2))
 end
 
-@testset "callable / Function" begin
-    @test x isa Function
-    @test f isa Function
+@testset "callable, not a Function" begin
+    # not <: Function: each hash/convert method on a subtype would invalidate Base's
+    # methods on ::Function (notes/inference_leaks.md)
+    @test !(x isa Function)
+    @test !(f isa Function)
+    @test (x^2)(3) == 9
+    @test f(x) isa Sym
+    # scalars in broadcasting, as a Function is
     @test (x .+ [1, 2]) == [x + 1, x + 2]
+    @test (x^2).([1, 2]) == [1, 4]
+    @test sin.(x .* [1, 2]) == [sin(x), sin(2x)]
+    @test ([x, y] .== x) == [true, false]
+    @test map(x^2, [1, 2, 3]) == [1, 4, 9]
+    # SymJ's own functions that take a function still take a callable symbolic object
+    @test replace(u -> u == sin(x) ? cos(x) : nothing, sin(x) + 1) == cos(x) + 1
+    @test_throws ArgumentError replace(x, y)
 end
 
 @testset "expand" begin
