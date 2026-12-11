@@ -185,13 +185,38 @@ struct _PNode
     divides::Bool            # a product's coefficient divides into its slots
     optional::Bool           # a product ~!b*t, t literal: as a sum's term, absent when b = 0
     need::Int                # a sum's terms or a product's factors a subject needs at least
+    # a product with a factor (P₁*P₂)^~!r: (the exponent's node, the product with that
+    # factor replaced by P₁ and P₂), what the product is when r takes its default 1
+    flat::Vector{Tuple{_PNode,_PNode}}
 end
 function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, kids = _PNode[],
              literals = Sym[], slots = _PNode[], divides = false)
     optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
     need = kind == _P_ADD || kind == _P_MUL ?
         length(literals) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
-    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need)
+    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need, Tuple{_PNode,_PNode}[])
+end
+
+# the product p with its flattened forms filled in: for each factor (P₁*P₂)^~e, e a slot,
+# the product with that factor replaced by the factors of P₁*P₂ (itself with its
+# flattened forms, for a second such factor)
+function _with_flat(p::_PNode)::_PNode
+    for i in eachindex(p.kids)
+        q = p.kids[i]
+        (q.kind == _P_POW && q.kids[1].kind == _P_MUL && q.kids[2].kind == _P_SLOT) || continue
+        b = q.kids[1]
+        kids = _PNode[]
+        for j in eachindex(p.kids)
+            j == i ? append!(kids, b.kids) : push!(kids, p.kids[j])
+        end
+        literals = append!(copy(p.literals), b.literals)
+        slots = append!(copy(p.slots), b.slots)
+        need = length(literals) + length(kids) + count(sl -> !_zero_ok(sl), slots)
+        m = _PNode(_P_MUL, p.sym, p.name, p.flavor, p.pred, p.num * b.num, kids, literals, slots,
+                   p.divides || b.divides, false, need, Tuple{_PNode,_PNode}[])
+        push!(p.flat, (q.kids[2], _with_flat(m)))
+    end
+    p
 end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
@@ -234,8 +259,8 @@ function _pcompile(p::Sym, P::_PatBuild)
             _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(literals, f)
         end
     end
-    _PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
-        divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others))
+    _with_flat(_PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
+                   divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others)))
 end
 
 # defaults first, then scaled slots, then slots with predicates, each as written: so the
@@ -490,6 +515,15 @@ function _quickfail(p::_PNode, s::Sym)
 end
 
 function _pm_ac(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
+    _pm_ac1(p, s, B, k) && return true
+    # a factor (P₁*P₂)^~!r with r = 1 is the factors P₁ and P₂, each matching elements of
+    # its own: ~!e*((~!a + ~!b*x)^~!p*(~!c + ~!d*x)^~!q)^~!r against (x + 1)/(B*x + A)
+    for (pe, q) in p.flat
+        _exp_one(pe, B) && _bind(B, pe.name, ONE, pe.pred, _gmatch(q, s, k)) && return true
+    end
+    false
+end
+function _pm_ac1(p::_PNode, s::Sym, B::_Binds, k::_Goal)::Bool
     _quickfail(p, s) && return false
     elems = _ac_elems(p, s)
     elems === nothing && return false

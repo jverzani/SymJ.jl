@@ -394,6 +394,23 @@ end
     @test match(SymJ.pattern(:((~!b * sin(x))^(1 // 2))), sqrt(a * sin(x))) == Dict(:b => a)
     @test match(SymJ.pattern(:((~!b * sin(x))^(~n))), sin(x)^(3 // 2)) == Dict(:b => 1, :n => Sym(3) / 2)
     @test (SymJ.@rule (~!b * cos(~u))^(5 // 2) => ~b + ~u)(cos(x)^(5 // 2)) == 1 + x
+    # a factor (P₁*P₂)^~!r beside other factors: with r = 1 it is the factors P₁ and P₂
+    # (matched nothing: the power took one of the subject's factors; SymJOSR)
+    pr = SymJ.pattern(:(~!e * (sin(~u)^(~!p) * cos(~v)^(~!q))^(~!r)))
+    @test match(pr, a * sin(x) * cos(y)^2) == Dict(:e => a, :u => x, :p => 1, :v => y, :q => 2, :r => 1)
+    @test match(pr, sin(x) * cos(y)^2) == Dict(:e => 1, :u => x, :p => 1, :v => y, :q => 2, :r => 1)
+    @test match(pr, a * sqrt(sin(x) * cos(y))) == Dict(:e => a, :u => x, :p => 1, :v => y, :q => 1, :r => Sym(1) / 2)
+    @test match(pr, a * sin(x)) === nothing
+    @test match(SymJ.pattern(:(3 * ~e * (2 * sin(~u) * cos(~v))^(~!r))), 6a * sin(x) * cos(y)) == Dict(:e => a, :u => x, :v => y, :r => 1)
+    @test match(SymJ.pattern(:(log(~!e * (sin(~u)^(~!p) * cos(~v)^(~!q))^(~!r)))), log(a * sin(x) / cos(y))) ==
+        Dict(:e => a, :u => x, :p => 1, :v => y, :q => -1, :r => 1)
+    pl = SymJ.pattern(:(~!e * ((~!a + ~!b * x)^(~!p) * (~!c + ~!d * x)^(~!q))^(~!r)))
+    @test match(pl, (x + 1) / (3x + 2)) !== nothing
+    @test match(pl, y * (x + 1) / (3x + 2)) !== nothing
+    @test match(pl, y * (x + 1)) !== nothing
+    # two such factors
+    @test match(SymJ.pattern(:((sin(~u) * cos(~u))^(~!r) * (exp(~v) * log(~v))^(~!s))), sin(x) * cos(x) * exp(y) * log(y)) ==
+        Dict(:u => x, :v => y, :r => 1, :s => 1)
 end
 
 @testset "rewrite to a target" begin
