@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Symbolic expressions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=44b6da69">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=282cf637">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Symbolic expressions — SymJ.jl">
   <meta property="og:title" content="Symbolic expressions — SymJ.jl">
@@ -315,7 +315,7 @@ eq(x =&gt; z + 1)</code></pre>
 </div>
 </div>
 <p>To work with these symbolic values in the rest of the Julia ecosystem, there are numerous ways to produce related values.</p>
-<p>In SymJ, symbolic expressions are subtypes of <code class="md-code-inline">Function</code> (that is, <code class="md-code-inline">Sym &lt;: Function</code>) and have an associated call syntax. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:</p>
+<p>In SymJ, symbolic expressions are callable, though they are not subtypes of <code class="md-code-inline">Function</code>. What is returned differs by what is called and how. For a symbolic number or numeric constant, the expression is evaluated to a Julia object:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
@@ -518,11 +518,11 @@ ex(; x = 2)</code></pre>
 </div>
 <p>The use of pairs is a shortcut notation for <code class="md-code-inline">subs</code>.</p>
 <h2 id="Plotting" class="md-heading">Plotting<a href="#Plotting" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
-<p>Since an expression in zero or one variable is callable, it can be passed where a function is expected, for instance to a plotting package:</p>
+<p>Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to <code class="md-code-inline">find_zero</code> or <code class="md-code-inline">quadgk</code>, or as <code class="md-code-inline">ex.(xs)</code> with broadcasting. An expression is not a subtype of <code class="md-code-inline">Function</code>, though, and a plotting package that takes only a <code class="md-code-inline">Function</code> is given one by <a href="../../reference/expressions/#SymJ.lambdify-Tuple{Any, Vararg{Sym}}"><code class="md-code-inline">lambdify</code></a> (or <code class="md-code-inline">t -&gt; ex(t)</code>):</p>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
 <pre><code class="language-julia">using Plots
-plot(sin(x)^2 * exp(-x / 4), 0, 4pi)</code></pre>
+plot(lambdify(sin(x)^2 * exp(-x / 4)), 0, 4pi)</code></pre>
 </div>
 <p>For plot recipes requiring a multivariate function, a specification of variables might be needed:</p>
 <div class="md-code-block">
@@ -1126,11 +1126,11 @@ x^{2} &amp; \text{if } 0 \leq x &lt; 1\\
 \[\left( 0, \; 1 \right)\]
 </div>
 </div>
-<p><code class="md-code-inline">ifelse</code> with a symbolic condition is a piecewise function of two pieces, resolved when a substitution decides the condition (write the condition with <code class="md-code-inline">≫</code> and its kin: <code class="md-code-inline">x &gt; 0</code> compares numbers and returns a <code class="md-code-inline">Bool</code>):</p>
+<p>A piecewise function of two pieces is <code class="md-code-inline">SymJ.piecewise(c =&gt; a, true =&gt; b)</code>, or for short <code class="md-code-inline">SymJ.ifelse(c, a, b)</code>, resolved when a substitution decides the condition (write the condition with <code class="md-code-inline">≫</code> and its kin: <code class="md-code-inline">x &gt; 0</code> compares numbers and returns a <code class="md-code-inline">Bool</code>):</p>
 <div class="md-multi-output">
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">f = ifelse(x ≫ 0, x, -x)
+<pre><code class="language-julia">f = SymJ.piecewise(x ≫ 0 =&gt; x, true =&gt; -x)
 f, f(x =&gt; -3)</code></pre>
 </div>
 <div class="md-math md-math-display">
@@ -1140,6 +1140,7 @@ x &amp; \text{if } x &gt; 0\\
 \end{cases}, \; 3 \right)\]
 </div>
 </div>
+<p>Why not Base&#39;s <code class="md-code-inline">ifelse</code>? Base itself calls <code class="md-code-inline">ifelse</code> on values whose type it does not know, so a SymJ method for <code class="md-code-inline">Base.ifelse</code> would make Julia discard and recompile that code once SymJ is loaded, as well as the precompiled code of packages loaded after it, such as Pkg, slowing their first use. <code class="md-code-inline">Base.ifelse</code> keeps taking only a <code class="md-code-inline">Bool</code> condition, and SymJ&#39;s version lives under its own name.</p>
 <p>The unit step <code class="md-code-inline">SymJ.heaviside</code> (½ at 0) and the delta <code class="md-code-inline">SymJ.dirac</code> are its derivative pair; <code class="md-code-inline">SymJ.piecewise(ex)</code> writes <code class="md-code-inline">heaviside</code>, <code class="md-code-inline">sign</code>, <code class="md-code-inline">abs</code>, <code class="md-code-inline">max</code> and <code class="md-code-inline">min</code> as pieces:</p>
 <div class="md-multi-output">
 <div class="md-code-block">
@@ -1238,6 +1239,6 @@ document.querySelectorAll('.md-math').forEach(function (el) {
 });</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=44b6da69"></script>
+  <script src="../../assets/materialdocs.js?v=282cf637"></script>
 </body>
 </html>

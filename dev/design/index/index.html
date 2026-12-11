@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Design notes — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=ba07d935">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=4250e9d3">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Design notes — SymJ.jl">
   <meta property="og:title" content="Design notes — SymJ.jl">
@@ -90,7 +90,7 @@
 <ul>
 <li><p><strong>Speed comparable to SymEngine.</strong> Construction, canonicalization, expansion, differentiation and substitution should be within a small factor of SymEngine, and ideally faster.</p>
 </li>
-<li><p><strong>Callable objects.</strong> Symbolic objects subtype <code class="md-code-inline">Function</code> (via <code class="md-code-inline">AbstractSymbolic</code>). Calling is meant to make expressions drop-in replacements for functions in numeric code:</p>
+<li><p><strong>Callable objects.</strong> Symbolic objects are callable, but not subtypes of <code class="md-code-inline">Function</code>: a subtype would make each <code class="md-code-inline">hash</code> or <code class="md-code-inline">convert</code> method on them invalidate Base&#39;s methods on <code class="md-code-inline">::Function</code> (notes/inference_leaks.md). Broadcasting takes them as scalars; a plotting package that takes only a <code class="md-code-inline">Function</code> is given <code class="md-code-inline">lambdify(ex)</code>. Calling is meant to make expressions drop-in replacements for functions in numeric code:</p>
 <ul class="md-list-tight">
 <li><p><code class="md-code-inline">ex(x =&gt; 1, y =&gt; 2)</code> substitutes and returns a <code class="md-code-inline">Sym</code>.</p>
 </li>
@@ -125,7 +125,7 @@
 <h2 id="One-concrete-node-type" class="md-heading">One concrete node type<a href="#One-concrete-node-type" class="md-heading-anchor" aria-label="Link to this section">#</a></h2>
 <div class="md-code-block">
 <button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">abstract type AbstractSymbolic &lt;: Function end
+<pre><code class="language-julia">abstract type AbstractSymbolic end    # callable, but not &lt;: Function
 
 mutable struct Sym &lt;: AbstractSymbolic
     const kind::Kind              # NUMBER SYMBOL CONSTANT ADD MUL POW FN
@@ -643,6 +643,6 @@ end</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=ba07d935"></script>
+  <script src="../../assets/materialdocs.js?v=4250e9d3"></script>
 </body>
 </html>

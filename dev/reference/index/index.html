@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reference — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=8faa4f1a">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=dfa7158b">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Reference — SymJ.jl">
   <meta property="og:title" content="Reference — SymJ.jl">
@@ -83,6 +83,8 @@
 <li><a href="../../expressions/#SymJ.All"><code>SymJ.All</code></a></li>
 <li><a href="../../expressions/#SymJ.Commands"><code>SymJ.Commands</code></a></li>
 <li><a href="../../expressions/#SymJ.SymJ"><code>SymJ.SymJ</code></a></li>
+<li><a href="../../expressions/#SymJ.oo"><code>SymJ.oo</code></a></li>
+<li><a href="../../expressions/#SymJ.zoo"><code>SymJ.zoo</code></a></li>
 <li><a href="../../expressions/#SymJ.AbstractSymbolic"><code>SymJ.AbstractSymbolic</code></a></li>
 <li><a href="../../expressions/#SymJ.DivisionByZero"><code>SymJ.DivisionByZero</code></a></li>
 <li><a href="../../expressions/#SymJ.HugeArgumentError"><code>SymJ.HugeArgumentError</code></a></li>
@@ -116,12 +118,10 @@
 <li><a href="../../expressions/#SymJ.lambdify_expr-Tuple{Any, Union{Tuple, AbstractVector}}"><code>SymJ.lambdify_expr</code></a></li>
 <li><a href="../../expressions/#SymJ.lhs-Tuple{Relation}"><code>SymJ.lhs</code></a></li>
 <li><a href="../../expressions/#SymJ.nsimplify-Tuple{Any}"><code>SymJ.nsimplify</code></a></li>
-<li><a href="../../expressions/#SymJ.oo"><code>SymJ.oo</code></a></li>
 <li><a href="../../expressions/#SymJ.register_function!-Tuple{Symbol}"><code>SymJ.register_function!</code></a></li>
 <li><a href="../../expressions/#SymJ.rhs-Tuple{Relation}"><code>SymJ.rhs</code></a></li>
 <li><a href="../../expressions/#SymJ.subs"><code>SymJ.subs</code></a></li>
 <li><a href="../../expressions/#SymJ.unwrap_const-Tuple{Any}"><code>SymJ.unwrap_const</code></a></li>
-<li><a href="../../expressions/#SymJ.zoo"><code>SymJ.zoo</code></a></li>
 <li><a href="../../expressions/#SymJ.@syms"><code>SymJ.@syms</code></a></li>
 <li><a href="../../polynomials/#SymJ.Poly"><code>SymJ.Poly</code></a></li>
 <li><a href="../../polynomials/#SymJ.TimeLimitExceeded"><code>SymJ.TimeLimitExceeded</code></a></li>
@@ -162,7 +162,7 @@
 <li><a href="../../simplification/#SymJ.expand_log-Tuple{Any}"><code>SymJ.expand_log</code></a></li>
 <li><a href="../../simplification/#SymJ.expand_trig-Tuple{Any}"><code>SymJ.expand_trig</code></a></li>
 <li><a href="../../simplification/#SymJ.refine"><code>SymJ.refine</code></a></li>
-<li><a href="../../simplification/#SymJ.rewrite-Tuple{Any, Function}"><code>SymJ.rewrite</code></a></li>
+<li><a href="../../simplification/#SymJ.rewrite-Tuple{Any, Union{Function, SymJ.AbstractSymbolic}}"><code>SymJ.rewrite</code></a></li>
 <li><a href="../../simplification/#SymJ.simplify"><code>SymJ.simplify</code></a></li>
 <li><a href="../../simplification/#SymJ.simplify_denominator-Tuple{Any}"><code>SymJ.simplify_denominator</code></a></li>
 <li><a href="../../simplification/#SymJ.simplify_gamma-Tuple{Any}"><code>SymJ.simplify_gamma</code></a></li>
@@ -220,9 +220,9 @@
 <li><a href="../../matrices/#SymJ.rotation_matrix-Tuple{Any}"><code>SymJ.rotation_matrix</code></a></li>
 <li><a href="../../matrices/#SymJ.rref-Tuple{AbstractMatrix}"><code>SymJ.rref</code></a></li>
 <li><a href="../../matrices/#SymJ.smith_normal_form-Tuple{AbstractMatrix}"><code>SymJ.smith_normal_form</code></a></li>
-<li><a href="../../piecewise/#Base.ifelse-Tuple{Union{SymJ.FactAnd, SymJ.FactOr, Relation, Sym}, Any, Any}"><code>Base.ifelse</code></a></li>
 <li><a href="../../piecewise/#SymJ.dirac-Tuple{Any}"><code>SymJ.dirac</code></a></li>
 <li><a href="../../piecewise/#SymJ.heaviside-Tuple{Any}"><code>SymJ.heaviside</code></a></li>
+<li><a href="../../piecewise/#SymJ.ifelse"><code>SymJ.ifelse</code></a></li>
 <li><a href="../../piecewise/#SymJ.piecewise-Tuple{Vararg{Pair}}"><code>SymJ.piecewise</code></a></li>
 <li><a href="../../calculus/#SymJ.SymSeries"><code>SymJ.SymSeries</code></a></li>
 <li><a href="../../calculus/#Base.diff"><code>Base.diff</code></a></li>
@@ -272,6 +272,6 @@
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=8faa4f1a"></script>
+  <script src="../../assets/materialdocs.js?v=dfa7158b"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piecewise functions — SymJ.jl</title>
-  <link rel="stylesheet" href="../../assets/materialdocs.css?v=f524b250">
+  <link rel="stylesheet" href="../../assets/materialdocs.css?v=55492173">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <meta name="title" content="Piecewise functions — SymJ.jl">
   <meta property="og:title" content="Piecewise functions — SymJ.jl">
@@ -77,30 +77,10 @@
     <main class="md-content">
       <article class="md-article">
 <h1 id="Piecewise-functions" class="md-heading">Piecewise functions<a href="#Piecewise-functions" class="md-heading-anchor" aria-label="Link to this section">#</a></h1>
-<div class="md-docstring" id="Base.ifelse-Tuple{Union{SymJ.FactAnd, SymJ.FactOr, Relation, Sym}, Any, Any}">
-<div class="md-docstring-header">
-<h4 class="md-docstring-binding"><code>Base.ifelse</code> — <span class="md-docstring-sig">Tuple{Union{SymJ.FactAnd, SymJ.FactOr, Relation, Sym}, Any, Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/c68dadec77c6ea0c53060c434ad054fec879a27c/src/piecewise.jl#L129-L146" title="View source">source</a>
-</div>
-<div class="md-docstring-content">
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">ifelse(c, a, b)</code></pre>
-</div>
-<p>With a symbolic condition <code class="md-code-inline">c</code>, the piecewise function <code class="md-code-inline">SymJ.piecewise(c =&gt; a, true =&gt; b)</code>: <code class="md-code-inline">a</code> where <code class="md-code-inline">c</code> holds, else <code class="md-code-inline">b</code>. A substitution that decides <code class="md-code-inline">c</code> picks the piece, and a <code class="md-code-inline">c</code> decided already gives <code class="md-code-inline">a</code> or <code class="md-code-inline">b</code> (as a <code class="md-code-inline">Sym</code>) at once. A condition is a relation (<code class="md-code-inline">x ≫ 0</code>, <code class="md-code-inline">Eq(x, 1)</code>) or their combinations with <code class="md-code-inline">&amp;</code> and <code class="md-code-inline">|</code>; a <code class="md-code-inline">Sym</code> that is not a condition is an <code class="md-code-inline">ArgumentError</code>.</p>
-<p><code class="md-code-inline">x &gt; 0</code> compares numbers and returns a <code class="md-code-inline">Bool</code> (an error when <code class="md-code-inline">x</code> is a free symbol), so the condition is written with <code class="md-code-inline">≪</code>, <code class="md-code-inline">≦</code>, <code class="md-code-inline">≫</code>, <code class="md-code-inline">≧</code>, <code class="md-code-inline">Eq</code> or <code class="md-code-inline">Ne</code>.</p>
-<div class="md-code-block">
-<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
-<pre><code class="language-julia">f = ifelse(x ≫ 0, x, -x)        # piecewise(x ≫ 0 =&gt; x, true =&gt; -x)
-f(x =&gt; -3), diff(f, x)          # 3, piecewise(x ≫ 0 =&gt; 1, true =&gt; -1)
-ifelse(Sym(2) ≫ 1, 10, 20)      # 10</code></pre>
-</div>
-</div>
-</div>
 <div class="md-docstring" id="SymJ.dirac-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.dirac</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/c68dadec77c6ea0c53060c434ad054fec879a27c/src/piecewise.jl#L231-L237" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/e365e57f4635e04f55ac0013dfbf1805eef03c8d/src/piecewise.jl#L238-L244" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -113,7 +93,7 @@ ifelse(Sym(2) ≫ 1, 10, 20)      # 10</code></pre>
 <div class="md-docstring" id="SymJ.heaviside-Tuple{Any}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.heaviside</code> — <span class="md-docstring-sig">Tuple{Any}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/c68dadec77c6ea0c53060c434ad054fec879a27c/src/piecewise.jl#L222-L227" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/e365e57f4635e04f55ac0013dfbf1805eef03c8d/src/piecewise.jl#L229-L234" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -123,10 +103,31 @@ ifelse(Sym(2) ≫ 1, 10, 20)      # 10</code></pre>
 <p>The unit step: 0 for <code class="md-code-inline">x &lt; 0</code>, 1 for <code class="md-code-inline">x &gt; 0</code>, and <code class="md-code-inline">h0</code> at 0. Its derivative is <a href="../../reference/piecewise/#SymJ.dirac-Tuple{Any}"><code class="md-code-inline">SymJ.dirac</code></a>. Not exported.</p>
 </div>
 </div>
+<div class="md-docstring" id="SymJ.ifelse">
+<div class="md-docstring-header">
+<h4 class="md-docstring-binding"><code>SymJ.ifelse</code></h4>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/e365e57f4635e04f55ac0013dfbf1805eef03c8d/src/piecewise.jl#L129-L151" title="View source">source</a>
+</div>
+<div class="md-docstring-content">
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">SymJ.ifelse(c, a, b)</code></pre>
+</div>
+<p>With a symbolic condition <code class="md-code-inline">c</code>, the piecewise function <code class="md-code-inline">SymJ.piecewise(c =&gt; a, true =&gt; b)</code>: <code class="md-code-inline">a</code> where <code class="md-code-inline">c</code> holds, else <code class="md-code-inline">b</code>. A substitution that decides <code class="md-code-inline">c</code> picks the piece, and a <code class="md-code-inline">c</code> decided already gives <code class="md-code-inline">a</code> or <code class="md-code-inline">b</code> (as a <code class="md-code-inline">Sym</code>) at once. A condition is a relation (<code class="md-code-inline">x ≫ 0</code>, <code class="md-code-inline">Eq(x, 1)</code>) or their combinations with <code class="md-code-inline">&amp;</code> and <code class="md-code-inline">|</code>; a <code class="md-code-inline">Sym</code> that is not a condition is an <code class="md-code-inline">ArgumentError</code>.</p>
+<p><code class="md-code-inline">x &gt; 0</code> compares numbers and returns a <code class="md-code-inline">Bool</code> (an error when <code class="md-code-inline">x</code> is a free symbol), so the condition is written with <code class="md-code-inline">≪</code>, <code class="md-code-inline">≦</code>, <code class="md-code-inline">≫</code>, <code class="md-code-inline">≧</code>, <code class="md-code-inline">Eq</code> or <code class="md-code-inline">Ne</code>.</p>
+<div class="md-code-block">
+<button class="md-copy-btn" title="Copy to clipboard" aria-label="Copy code"><span class="md-copy-icon">⧉</span><span class="md-copy-feedback">Copied!</span></button>
+<pre><code class="language-julia">f = SymJ.ifelse(x ≫ 0, x, -x)     # piecewise(x ≫ 0 =&gt; x, true =&gt; -x)
+f(x =&gt; -3), diff(f, x)            # 3, piecewise(x ≫ 0 =&gt; 1, true =&gt; -1)
+SymJ.ifelse(Sym(2) ≫ 1, 10, 20)   # 10</code></pre>
+</div>
+<p>With a <code class="md-code-inline">Bool</code> condition, Base&#39;s <code class="md-code-inline">ifelse</code>. SymJ adds no method to <code class="md-code-inline">Base.ifelse</code>: Base calls it on values of unknown type (<code class="md-code-inline">ifelse(::Any, …)</code>), and a method would invalidate that code when SymJ loads, and the cached code of packages loaded after it, such as Pkg (notes/inference_leaks.md).</p>
+</div>
+</div>
 <div class="md-docstring" id="SymJ.piecewise-Tuple{Vararg{Pair}}">
 <div class="md-docstring-header">
 <h4 class="md-docstring-binding"><code>SymJ.piecewise</code> — <span class="md-docstring-sig">Tuple{Vararg{Pair}}</span></h4>
-<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/c68dadec77c6ea0c53060c434ad054fec879a27c/src/piecewise.jl#L98-L119" title="View source">source</a>
+<a class="md-docstring-source" href="https://github.com/jverzani/SymJ.jl/blob/e365e57f4635e04f55ac0013dfbf1805eef03c8d/src/piecewise.jl#L98-L119" title="View source">source</a>
 </div>
 <div class="md-docstring-content">
 <div class="md-code-block">
@@ -163,6 +164,6 @@ diff(SymJ.piecewise(x ≪ 0 =&gt; 0, true =&gt; 1), x)   # dirac(x)</code></pre>
   <script>hljs.highlightAll();</script>
   <script src="../../siteinfo.js"></script>
   <script src="../../../versions.js"></script>
-  <script src="../../assets/materialdocs.js?v=f524b250"></script>
+  <script src="../../assets/materialdocs.js?v=55492173"></script>
 </body>
 </html>
