@@ -804,6 +804,19 @@ end
     @test lcm(Sym(0), x; extension = im) == 0
     @test lcm(x^2 - 1, x - 1) == x^2 - 1                                  # unchanged
 
+    # roots of rational numbers in the coefficients: adjoined without `extension` (the
+    # gcd over the coefficients' field; SymJOSR's PolyGCD)
+    @test gcd(expand((x + s2) * (x - 1)), expand((x + s2) * (x + 3))) == x + s2
+    @test lcm(expand((x + s2) * (x - 1)), expand((x + s2) * (x + 3))) == expand((x + s2) * (x - 1) * (x + 3))
+    @test gcd(x^2 - 2, x - s2) == x - s2
+    @test gcd(x^3 - 2, x - c2) == x - c2
+    c12, w = Sym(12)^(Sym(1) // 3), Sym(-1)^(Sym(1) // 3)
+    p1, p2 = 108x^2 + 324c12 * x + 648, 108x^2 - 324w * c12 * x + 648
+    @test gcd(p1, p2) == 1
+    @test gcd(expand(p1 * (x + 1)), expand(p2 * (x + 1))) == x + 1
+    @test gcd(expand((x + y) * (x - 1)), expand((x + y) * (x + 3))) == x + y      # a symbol: as before
+    @test_throws ArgumentError gcd(sin(x) + s2, x)                                # another atom: as before
+
     @test cancel((x^2 + 1) / (x^3 + IM); extension = im) == (x + IM) / (x^2 + IM * x - 1)
     @test cancel((x^2 + 1) / (x - IM); extension = im) == x + IM
     @test cancel((x^3 - 2) / (x^2 - c2^2); extension = c2) == (x^2 + c2 * x + c2^2) / (x + c2)
