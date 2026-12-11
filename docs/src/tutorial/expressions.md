@@ -820,14 +820,22 @@ pw, pw(x => -2), diff(pw, x)
 limit(pw, x => 0), limit(pw, x => 1; dir = :-)
 ```
 
-`ifelse` with a symbolic condition is a piecewise function of two pieces,
-resolved when a substitution decides the condition (write the condition
-with `≫` and its kin: `x > 0` compares numbers and returns a `Bool`):
+A piecewise function of two pieces is `SymJ.piecewise(c => a, true => b)`,
+or for short `SymJ.ifelse(c, a, b)`, resolved when a substitution decides
+the condition (write the condition with `≫` and its kin: `x > 0` compares
+numbers and returns a `Bool`):
 
 ```@example tut
-f = ifelse(x ≫ 0, x, -x)
+f = SymJ.piecewise(x ≫ 0 => x, true => -x)
 f, f(x => -3)
 ```
+
+Why not Base's `ifelse`? Base itself calls `ifelse` on values whose type it
+does not know, so a SymJ method for `Base.ifelse` would make Julia discard
+and recompile that code once SymJ is loaded, as well as the precompiled
+code of packages loaded after it, such as Pkg, slowing their first use.
+`Base.ifelse` keeps taking only a `Bool` condition, and SymJ's version
+lives under its own name.
 
 The unit step `SymJ.heaviside` (½ at 0) and the delta `SymJ.dirac` are
 its derivative pair; `SymJ.piecewise(ex)` writes `heaviside`, `sign`,

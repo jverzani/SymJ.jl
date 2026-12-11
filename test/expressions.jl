@@ -487,7 +487,7 @@ end
                     :HugeArgumentError, :ImageSet, :Membership, :NumberSet, :ParametricSolution,
                     :Pattern, :Rule, :SolutionSet, :SymFunction, :SymInterval, :SymLDLt, :SymNumber,
                     :SymQR, :SymSeries, :SymSet, :ONE, :ZERO, :HALF, :MINUS_ONE, :add, :kind,
-                    :apply_function, :evaluate, :Commands, :All, :SymJ, :eval, :include])
+                    :apply_function, :evaluate, :ifelse, :Commands, :All, :SymJ, :eval, :include])
     documented = [n for n in names(SymJ; all = true)
                   if !startswith(string(n), '_') && !occursin('#', string(n)) && isdefined(SymJ, n) &&
                      Base.Docs.hasdoc(SymJ, n)]

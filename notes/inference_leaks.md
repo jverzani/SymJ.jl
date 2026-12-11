@@ -73,7 +73,13 @@ Base's `hash(::Function, ::UInt)` and `convert(::Type{<:Function}, ::Function)` 
 `AbstractSymbolic` is no longer `<: Function` (expressions stay callable; broadcasting
 takes them as scalars through `broadcastable`; plotting takes `lambdify(ex)`;
 Plots recipes are on the branch `plots-recipes`): first `Pkg.status()` 1.49 s → 0.46 s, and of the 490 rejected Pkg
-instances 299 remain, all from `ifelse`. Dropping the subtype also changed inference
+instances 299 remain. `Base.ifelse` then became `SymJ.ifelse` (47 invalidations at
+`using SymJ` gone; Pkg: 297 rejected, 0.38–0.44 s). Of those 297, 278 come from
+`floor(::Type{T}, ::Sym)` (#308's barrier stops the slow inference, not the
+invalidation of `floor(::Type{Int64}, ::Any)` in Pkg's `show_progress` and Base's
+`_replace_`), 19 from DataStructures' `keys(::SortedDict)` (through QuadGK; not ours).
+These causes are logged as `insert_backedges_callee` entries in `invs.logedges`, not
+`verify_methods`; count both. Dropping the subtype also changed inference
 elsewhere: an untyped comprehension in `_conj_pairs_to_abs` stopped being a
 `Vector{Sym}`, and `prod` on it made ~2900 SymJ instances depend on
 `lastindex(::AbstractArray{BigInt})` (test/compile.jl caught it; typed `Sym[…]`).
