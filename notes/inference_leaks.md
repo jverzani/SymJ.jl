@@ -71,8 +71,8 @@ Base's `hash(::Function, ::UInt)` and `convert(::Type{<:Function}, ::Function)` 
 (Base's `add12` calls `ifelse(::Any, …)`).
 
 `AbstractSymbolic` is no longer `<: Function` (expressions stay callable; broadcasting
-takes them as scalars through `broadcastable`; plotting takes `lambdify(ex)`;
-Plots recipes are on the branch `plots-recipes`): first `Pkg.status()` 1.49 s → 0.46 s, and of the 490 rejected Pkg
+takes them as scalars through `broadcastable`; plotting takes `lambdify(ex)`,
+or `plot(ex, a, b)` through the RecipesBase extension, #311): first `Pkg.status()` 1.49 s → 0.46 s, and of the 490 rejected Pkg
 instances 299 remain. `Base.ifelse` then became `SymJ.ifelse` (47 invalidations at
 `using SymJ` gone; Pkg: 297 rejected, 0.38–0.44 s). Of those 297, 278 come from
 `floor(::Type{T}, ::Sym)` (#308's barrier stops the slow inference, not the
@@ -104,6 +104,22 @@ signatures widened to `Any` (count of matching methods):
 None of the rest has been seen to stall anything yet; in the invalidation trees of
 `using SymJ` only `ifelse` (47 instances, 0.05–0.3 s) shows among them. The `floor(::Type, …)` methods still
 show in the scan, since it counts methods and does not see the barrier.
+
+## Re-checked on main (2026-12-11, after #308–#312, Julia 1.13.5)
+
+First calls in a fresh session, with SymJ and without (noisy: other jobs running):
+`Pkg.status()` 0.83–0.91 s and 0.43–0.61 s; Pkg's prompt 0.03–0.04 s and 0.00 s;
+printing TOML 0.44 s and 0.39–0.46 s. Loading Pkg after SymJ rejects 278 of its
+cached instances through `floor(::Type{T}, ::Sym)` (kept) and 19 through
+DataStructures (not ours).
+
+`using SymJ` invalidates little outside SymJ: TermInterface's own `is_operation(f)(::Any)`
+and `node_count(::Any)` (through `iscall`/`isexpr` on `Relation`; SymJ never calls them,
+and packages that do, such as SymbolicUtils, add enough `iscall` methods of their own
+that inference does not reach SymJ's), and 7 instances through `convert` to `SymNumber`
+(0.03 s). None of the candidates above shows up: no code in Base, the stdlibs or Pkg
+calls them on an argument of unknown type. They could still matter for some other
+package that does; the fix above applies then.
 
 Scan script (run with SymJ loaded):
 
