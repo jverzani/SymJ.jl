@@ -71,8 +71,8 @@ Base's `hash(::Function, ::UInt)` and `convert(::Type{<:Function}, ::Function)` 
 (Base's `add12` calls `ifelse(::Any, …)`).
 
 `AbstractSymbolic` is no longer `<: Function` (expressions stay callable; broadcasting
-takes them as scalars through `broadcastable`; Plots through the RecipesBase
-extension): first `Pkg.status()` 1.49 s → 0.46 s, and of the 490 rejected Pkg
+takes them as scalars through `broadcastable`; plotting takes `lambdify(ex)`;
+Plots recipes are on the branch `plots-recipes`): first `Pkg.status()` 1.49 s → 0.46 s, and of the 490 rejected Pkg
 instances 299 remain, all from `ifelse`. Dropping the subtype also changed inference
 elsewhere: an untyped comprehension in `_conj_pairs_to_abs` stopped being a
 `Vector{Sym}`, and `prod` on it made ~2900 SymJ instances depend on
