@@ -63,7 +63,7 @@ function _slotspec(a)
 end
 
 function _pred_value(p)
-    p isa Function && return p
+    p isa _Callable && return p
     if p isa Symbol
         for M in (Main, Base, @__MODULE__)
             isdefined(M, p) && return getfield(M, p)
@@ -119,7 +119,7 @@ function _to_pat(ex::Expr, P::_PatBuild)::Sym
     if (f === :/ || f === (/) || f === ://) && P.binds === nothing && length(args) == 2 && _hasslot(args[2])
         return mul(args[1], _pat_pow(args[2], SymNumber(-1)))
     end
-    f isa Function && return Sym(f(args...))
+    f isa _Callable && return Sym(f(args...))
     f isa Symbol || throw(ArgumentError("pattern: can't read the function $f"))
     f === :// && length(args) == 2 && return args[1] / args[2]
     (f === :+ || f === :*) && length(args) == 1 && return args[1]
@@ -158,7 +158,7 @@ function _pat_function(f::Symbol)
     M = @__MODULE__
     isdefined(M, f) || return nothing
     g = getfield(M, f)
-    g isa Function && !(g isa Sym) ? g : nothing
+    g isa _Callable && !(g isa Sym) ? g : nothing
 end
 
 # the function a head slot binds, for a function node's name
@@ -900,7 +900,7 @@ SymJ.rule(:((~x)^(~n)) => d -> d[:n] * d[:x]^(d[:n] - 1))
 function rule(p::Pair)
     lhs = p.first isa Pattern ? p.first : pattern(p.first)
     t = p.second
-    t isa Function && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), string(lhs.ex, " => ", t))
+    t isa _Callable && !(t isa Sym) && return Rule(lhs, B -> t(_bdict(B)), string(lhs.ex, " => ", t))
     _mkrule(lhs, d -> _to_pat(t, _PatBuild(d)), t)
 end
 
@@ -1046,7 +1046,6 @@ replace(e -> SymJ.isnumber(e) ? 2e : e, x^2 + 3x + 1)              # x^4 + 6x + 
 """
 Base.replace(ex::Sym, r::Rule) = rewrite(ex, r; fixpoint = false)
 Base.replace(ex::Sym, r::Rule, s::Rule, rs::Rule...) = rewrite(ex, r, s, rs...; fixpoint = false)
-# (a Sym is callable, so these are written out against Base's replace(f::Function, p::Pair))
 Base.replace(ex::Sym, p::Pair) = _replace_with(ex, (p,))
 Base.replace(ex::Sym, p::Pair, q::Pair, rest::Pair...) = _replace_with(ex, (p, q, rest...))
 Base.replace(ex::Sym, p::Union{Pair,Rule}, q::Union{Pair,Rule}, rest::Union{Pair,Rule}...) = _replace_with(ex, (p, q, rest...))
@@ -1054,8 +1053,8 @@ function _replace_with(ex::Sym, ps)
     fs = Any[_replacer(q) for q in ps]
     _replace_walk(e -> (for f in fs; v = f(e); v === nothing || return v; end; nothing), ex)
 end
+Base.replace(::AbstractSymbolic, ::Sym) = throw(ArgumentError("replace: give the replacements as old => new"))
 function Base.replace(f::Function, ex::Sym)
-    f isa Sym && throw(ArgumentError("replace: give the replacements as old => new"))
     _replace_walk(e -> (v = f(e); v === nothing ? nothing : Sym(v)), ex)
 end
 
@@ -1099,8 +1098,8 @@ function _replacer(p::Pair)
         o = Sym(old)
         return e -> _eq(e, o) ? Sym(new) : nothing
     end
-    old isa Function || throw(ArgumentError("replace: $old => $new is not a replacement"))
-    new isa Function || throw(ArgumentError("replace: $new is not a function (for the predicate $old)"))
+    old isa _Callable || throw(ArgumentError("replace: $old => $new is not a replacement"))
+    new isa _Callable || throw(ArgumentError("replace: $new is not a function (for the predicate $old)"))
     function (e)
         t = old(e)
         t isa Bool || throw(ArgumentError("replace: $old($e) is $t, not true or false; to replace calls of a function, use a pattern, such as :(sin(~x)) => :(cos(~x))"))
