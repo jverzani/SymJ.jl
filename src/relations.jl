@@ -95,20 +95,22 @@ Sym(x::Irrational) = throw(ArgumentError("Sym: no exact form of $x; use Sym(Floa
 
 # `<`, `≤`, `>`, `≥` compare expressions as numbers (a Bool), so they work for
 # constants; for anything with a symbol, an error pointing to the symbolic operator.
-const _SYMBOLIC_OP = Dict(:< => ("≪", "\\ll", "Lt"), :<= => ("≦", "\\leqq", "Le"),
-                          :> => ("≫", "\\gg", "Gt"), :>= => ("≧", "\\geqq", "Ge"))
+# `x > 0` arrives here as `0 < x` (see below), so the error gives both directions.
+const _SYMBOLIC_OP = Dict(:< => ("<", ">", "≪", "≫", "\\ll", "\\gg", "Lt"),
+                          :<= => ("<=", ">=", "≦", "≧", "\\leqq", "\\geqq", "Le"))
 function _compare(op::Symbol, a::Sym, b::Sym)::Bool
     if _hassymbol(a) || _hassymbol(b)
-        infix, tab, f = _SYMBOLIC_OP[op]
-        throw(ArgumentError("`$a $op $b`: `$op` compares numbers and returns a Bool; for a " *
-                            "symbolic inequality use `$infix` (typed $tab) or `$f(a, b)`"))
+        lt, gt, infix, xfni, tab, bat, f = _SYMBOLIC_OP[op]
+        throw(ArgumentError("`$a $lt $b` (or `$b $gt $a`): `$lt` and `$gt` compare numbers " *
+                            "and return a Bool; for a symbolic inequality use `$a $infix $b` " *
+                            "or `$b $xfni $a` (typed $tab, $bat), or `$f(a, b)`"))
     end
     va, vb = N(a), N(b)
     (va isa Real && vb isa Real) || throw(ArgumentError("`$a $op $b`: not real numbers"))
     # decided by the sign of a - b, evaluated (checked in higher precision) as one
     # expression: 20 + log(1 + 10^-20) > 20 although both sides are 20.0 as Float64s
     s = _sign_of_difference(a, b, va, vb)
-    op === :< ? s < 0 : op === :<= ? s <= 0 : op === :> ? s > 0 : s >= 0
+    op === :< ? s < 0 : s <= 0
 end
 
 function _sign_of_difference(a::Sym, b::Sym, va, vb)
@@ -127,11 +129,15 @@ function _sign_of_difference(a::Sym, b::Sym, va, vb)
     iszero(simplify(d)) && return 0
     throw(ArgumentError("cannot decide the sign of $d numerically"))
 end
+
+# No methods for `>` and `>=`: Base's `>(x, y) = y < x` and `>=(x, y) = y <= x` reach
+# these. Base has that one method for each, so a SymJ method would be followed by
+# inference of `x > 0` on an `x` of unknown type anywhere (Base, Pkg's TOML printer,
+# the compiler itself): `using SymJ` invalidated ~400 compiled methods, a few seconds
+# to re-infer on first use (notes/inference_leaks.md).
 for (S, T) in ((Sym, Sym), (Sym, Real), (Real, Sym))
     @eval Base.:<(a::$S, b::$T) = _compare(:<, Sym(a), Sym(b))
     @eval Base.:<=(a::$S, b::$T) = _compare(:<=, Sym(a), Sym(b))
-    @eval Base.:>(a::$S, b::$T) = _compare(:>, Sym(a), Sym(b))
-    @eval Base.:>=(a::$S, b::$T) = _compare(:>=, Sym(a), Sym(b))
     @eval Base.isless(a::$S, b::$T) = _compare(:<, Sym(a), Sym(b))
 end
 

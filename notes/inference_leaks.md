@@ -29,10 +29,40 @@ cycle (anything that simplifies, compares, solves or takes limits), make the met
 thin wrapper that calls through `Base.inferencebarrier(_impl)(args...)::T`. Stopping
 inference costs a dynamic dispatch per call, nothing more.
 
+A barrier helps only when the cost is inference wandering into SymJ. When the cost is
+re-inferring the outside code that the new method invalidated, it does not help, and
+only not having the method does (below: `>` and `>=`).
+
 How to check a reported stall: time the first call of the stalled function in a fresh
 session with and without `using SymJ`, then find the path with SnoopCompile:
 `tinf = @snoop_inference f()`, and walk `tinf.children` by `inclusive` time down to the
 first frame in SymJ (script used: `~/julia/claude-scratch/pf/pf.jl`).
+
+Inferring a fresh function (`code_typed(x -> floor(Int, x), (Any,))`) does not show a
+leak: it took 0.1 s even before the `floor` fix. What does:
+
+- `invs = @snoop_invalidations using SymJ`, then `invalidation_trees(invs)`: for each
+  SymJ method, the compiled outside code it invalidated; `precompile(mi.specTypes)` on
+  those instances times the re-inference.
+- Code loaded *after* SymJ (Pkg) is not in those trees: its cached code is checked as
+  it loads, and rejected where it calls an invalidated Base method.
+  `invs = @snoop_invalidations using Pkg` (with SymJ loaded) logs these in
+  `invs.logedges` as `(instance, "verify_methods", cause)` triples.
+- End to end: the first `Pkg.status()` in a fresh session, with and without SymJ.
+
+## Measured (2026-12-11, Julia 1.13.5)
+
+First `Pkg.status()` in a fresh session: 0.27 s without SymJ; 2.6 s with SymJ before
+this change; 1.8 s after removing SymJ's `>` and `>=` methods (Base's `>(x, y) = y < x`
+reaches SymJ's `<`; they invalidated 410 compiled methods, 255 of them in the compiler,
+and a barrier in them saved only ~0.7 s of ~9 s); 1.49 s after also removing
+`convert(::Type{Sym}, ::Sym)` (Base's `convert(::Type{T}, ::T)` does the same).
+
+The rest: Pkg loads after SymJ and 490 of its cached instances are rejected. The causes
+are `hash` and `convert` methods on `Sym`, `Poly` and `Relation`, which invalidate
+Base's `hash(::Function, ::UInt)` and `convert(::Type{<:Function}, ::Function)` because
+`AbstractSymbolic <: Function`, and `ifelse(::Union{Relation,…,Sym}, a, b)`
+(Base's `add12` calls `ifelse(::Any, …)`).
 
 ## Candidates (scan of 2026-12-11)
 
@@ -42,8 +72,7 @@ risks: a call reaches the SymJ method only where the other arguments' types matc
 and only methods whose bodies reach the cycle are costly. Most worth a look, as
 signatures widened to `Any` (count of matching methods):
 
-- `>(::Any, ::Real)`, `>(::Real, ::Any)`, `>=` likewise (2): `x > 0` on a value of
-  unknown type is common, and SymJ's comparison is the entry of the cycle.
+- `>(::Any, ::Real)`, `>(::Real, ::Any)`, `>=` likewise (2): removed, see above.
 - `floor(::Any)`, `ceil(::Any)`, `trunc(::Any)` (2): the one-argument forms, still
   without a barrier.
 - `ifelse(::Any, ::Any, ::Any)` (2).
@@ -52,7 +81,8 @@ signatures widened to `Any` (count of matching methods):
 - `\(::Any, ::Number)` (2), `gcd`/`lcm` with 3+ arguments (2).
 - `replace(::Any, ::Rule)` (2; `replace` with a `Rule` is unlikely outside SymJ).
 
-None of these has been seen to stall anything yet. The `floor(::Type, …)` methods still
+None of the rest has been seen to stall anything yet; in the invalidation trees of
+`using SymJ` only `ifelse` (47 instances, 0.05–0.3 s) shows among them. The `floor(::Type, …)` methods still
 show in the scan, since it counts methods and does not see the barrier.
 
 Scan script (run with SymJ loaded):
