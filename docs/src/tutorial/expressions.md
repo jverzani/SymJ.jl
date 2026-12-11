@@ -349,12 +349,14 @@ The use of pairs is a shortcut notation for `subs`.
 
 ## Plotting
 
-Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. An expression is not a subtype of `Function`, though, and a plotting package that takes only a `Function` is given one by [`lambdify`](@ref) (or `t -> ex(t)`):
+Since an expression in zero or one variable is callable, it can be passed where a function is expected, as to `find_zero` or `quadgk`, or as `ex.(xs)` with broadcasting. An expression is not a subtype of `Function`, but Plots takes one as it takes a function (SymJ adds recipes when Plots is loaded), in the forms `plot(ex, a, b)`, `plot(ex)`, `plot(ex, xs)`, `plot([ex1, ex2], a, b)`, and `plot(ex1, ex2, a, b)` for a parametric curve:
 
 ```julia
 using Plots
-plot(lambdify(sin(x)^2 * exp(-x / 4)), 0, 4pi)
+plot(sin(x)^2 * exp(-x / 4), 0, 4pi)
 ```
+
+A package that takes only a `Function` is given one by [`lambdify`](@ref) (or `t -> ex(t)`): `plot(lambdify(ex), a, b)`.
 
 For plot recipes requiring a multivariate function, a specification of variables might be needed:
 
