@@ -194,17 +194,29 @@ function _PN(kind, sym; name = NONAME, flavor = 0x00, pred = nothing, num = N1, 
     optional = kind == _P_MUL && length(_slotnames!(Set{Symbol}(), sym)) == 1 && any(sl -> sl.flavor == _SL_DEF, slots)
     need = kind == _P_ADD || kind == _P_MUL ?
         length(literals) + count(q -> !(kind == _P_ADD && q.optional), kids) + count(sl -> !_zero_ok(sl), slots) : 0
-    flat = Tuple{_PNode,_PNode}[]
-    if kind == _P_MUL
-        for (i, q) in enumerate(kids)
-            (q.kind == _P_POW && q.kids[1].kind == _P_MUL && q.kids[2].kind == _P_SLOT) || continue
-            b = q.kids[1]
-            push!(flat, (q.kids[2], _PN(_P_MUL, sym; num = num * b.num, kids = [kids[1:(i - 1)]; b.kids; kids[(i + 1):end]],
-                                        literals = [literals; b.literals], slots = [slots; b.slots],
-                                        divides = divides || b.divides)))
+    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need, Tuple{_PNode,_PNode}[])
+end
+
+# the product p with its flattened forms filled in: for each factor (P₁*P₂)^~e, e a slot,
+# the product with that factor replaced by the factors of P₁*P₂ (itself with its
+# flattened forms, for a second such factor)
+function _with_flat(p::_PNode)::_PNode
+    for i in eachindex(p.kids)
+        q = p.kids[i]
+        (q.kind == _P_POW && q.kids[1].kind == _P_MUL && q.kids[2].kind == _P_SLOT) || continue
+        b = q.kids[1]
+        kids = _PNode[]
+        for j in eachindex(p.kids)
+            j == i ? append!(kids, b.kids) : push!(kids, p.kids[j])
         end
+        literals = append!(copy(p.literals), b.literals)
+        slots = append!(copy(p.slots), b.slots)
+        need = length(literals) + length(kids) + count(sl -> !_zero_ok(sl), slots)
+        m = _PNode(_P_MUL, p.sym, p.name, p.flavor, p.pred, p.num * b.num, kids, literals, slots,
+                   p.divides || b.divides, false, need, Tuple{_PNode,_PNode}[])
+        push!(p.flat, (q.kids[2], _with_flat(m)))
     end
-    _PNode(kind, sym, name, flavor, pred, num, kids, literals, slots, divides, optional, need, flat)
+    p
 end
 
 _zero_ok(sl::_PNode) = sl.flavor == _SL_DEF || sl.flavor == _SL_STAR
@@ -247,8 +259,8 @@ function _pcompile(p::Sym, P::_PatBuild)
             _hasslot(f) ? push!(others, _pcompile(f, P)) : push!(literals, f)
         end
     end
-    _PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
-        divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others))
+    _with_flat(_PN(_P_MUL, p; num = p.num, kids = _written_order(others, P), literals, slots = _slot_order(slots, P),
+                   divides = !isempty(slots) || any(q -> q.kind == _P_POW && _recip_pat(q), others)))
 end
 
 # defaults first, then scaled slots, then slots with predicates, each as written: so the
