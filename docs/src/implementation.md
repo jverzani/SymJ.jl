@@ -460,6 +460,11 @@ relations, and a `text/latex` display for them, for arrays of expressions and fo
 tuples of expressions. Notebooks and these pages then show results typeset. As in
 SymPyCore, the printed form, which is valid Julia, is handed to Latexify to typeset.
 
+With RischIntegrate loaded, an extension declares SymJ's expressions symbolic terms for it
+(`RischIntegrate.symbolic_term_type`), so that it builds its answers with SymJ's own
+operations and keeps constants exact (`cos(1)`, not `0.5403…`). It recognized them as
+`Function`s before they stopped being one.
+
 ## How it compares
 
 The `bench/cas` directory compares SymJ (with GruntzLimit and RischIntegrate), Symbolics
