@@ -21,45 +21,61 @@ const _VANHOEIJ_MIN_FACTORS = 9        # fewer modular factors: subsets are chea
 # algorithm, without the gcd normalizations. Returns the basis and d = [d_0, ..., d_n]
 # (the squared Gram–Schmidt norms are d_i / d_(i-1)).
 # exact division (GMP's divexact, faster than a general division)
-function _divexact(a::BigInt, b::BigInt)
-    z = BigInt()
-    ccall((:__gmpz_divexact, Base.GMP.libgmp), Cvoid, (Ref{BigInt}, Ref{BigInt}, Ref{BigInt}), z, a, b)
-    z
-end
+_divexact(a::BigInt, b::BigInt) = _divexact!(BigInt(), a, b)
+_divexact!(z::BigInt, a::BigInt, b::BigInt) =
+    (ccall((:__gmpz_divexact, Base.GMP.libgmp), Cvoid, (Ref{BigInt}, Ref{BigInt}, Ref{BigInt}), z, a, b); z)
 
-# r -= a * b, in place
+# r -= a * b and r += a * b, in place
 _submul!(r::BigInt, a::BigInt, b::BigInt) =
     ccall((:__gmpz_submul, Base.GMP.libgmp), Cvoid, (Ref{BigInt}, Ref{BigInt}, Ref{BigInt}), r, a, b)
+_addmul!(r::BigInt, a::BigInt, b::BigInt) =
+    ccall((:__gmpz_addmul, Base.GMP.libgmp), Cvoid, (Ref{BigInt}, Ref{BigInt}, Ref{BigInt}), r, a, b)
+_cmpabs(a::BigInt, b::BigInt) =
+    ccall((:__gmpz_cmpabs, Base.GMP.libgmp), Cint, (Ref{BigInt}, Ref{BigInt}), a, b)
 
+# The updates below work in place (GMP's mpz_* with a destination), on entries that
+# are all distinct objects, with a few scratch integers: allocating a new BigInt for
+# each step was about half the time on large lattices.
 function _lll(b0::Vector{Vector{BigInt}})
+    MPZ = Base.GMP.MPZ
     n = length(b0)
     # own, unaliased entries (zeros(BigInt, n) shares one object), updated in place
-    b = [BigInt[Base.GMP.MPZ.set(e) for e in v] for v in b0]
-    dot(u, v) = (t = big(0); @inbounds for i in eachindex(u); Base.GMP.MPZ.add!(t, u[i] * v[i]); end; t)
-    d = zeros(BigInt, n + 1)              # d[i+1] = d_i; d_0 = 1
-    d[1] = 1
-    λ = zeros(BigInt, n, n)
+    b = [BigInt[MPZ.set(e) for e in v] for v in b0]
+    d = [BigInt() for _ in 1:(n + 1)]     # d[i+1] = d_i; d_0 = 1
+    MPZ.set_si!(d[1], 1)
+    λ = [BigInt() for _ in 1:n, _ in 1:n]
+    t1, t2, q = BigInt(), BigInt(), BigInt()
+    t3 = [BigInt()]                       # (a Vector: a reassigned capture is boxed)
     kmax = 0
     function gs!(k)                       # incremental Gram–Schmidt for b_k
         for j in 1:k
-            u = dot(b[k], b[j])
-            for i in 1:(j - 1)
-                u = _divexact(d[i+1] * u - λ[k, i] * λ[j, i], d[i])
+            u = j < k ? λ[k, j] : d[k+1]
+            MPZ.set_si!(u, 0)
+            bk, bj = b[k], b[j]
+            @inbounds for i in eachindex(bk)
+                _addmul!(u, bk[i], bj[i])
             end
-            j < k ? (λ[k, j] = u) : (d[k+1] = u)
+            for i in 1:(j - 1)            # u = (d_i u - λ_ki λ_ji) / d_(i-1)
+                MPZ.mul!(u, u, d[i+1])
+                _submul!(u, λ[k, i], λ[j, i])
+                _divexact!(u, u, d[i])
+            end
         end
         iszero(d[k+1]) && throw(ArgumentError("LLL: the vectors are dependent"))
     end
     function reduce!(k, l)
-        2 * abs(λ[k, l]) <= d[l+1] && return
-        q = fld(2 * λ[k, l] + d[l+1], 2 * d[l+1])            # the nearest integer
+        MPZ.mul_2exp!(t1, λ[k, l], 1)                         # 2 λ_kl
+        _cmpabs(t1, d[l+1]) <= 0 && return
+        MPZ.add!(t1, d[l+1])
+        MPZ.mul_2exp!(t2, d[l+1], 1)
+        MPZ.fdiv_q!(q, t1, t2)                                # the nearest integer
         bk, bl = b[k], b[l]
         @inbounds for i in eachindex(bk)
             iszero(bl[i]) || _submul!(bk[i], q, bl[i])
         end
-        λ[k, l] -= q * d[l+1]
+        _submul!(λ[k, l], q, d[l+1])
         for i in 1:(l - 1)
-            λ[k, i] -= q * λ[l, i]
+            _submul!(λ[k, i], q, λ[l, i])
         end
     end
     function swap!(k, kmax)
@@ -68,12 +84,23 @@ function _lll(b0::Vector{Vector{BigInt}})
             λ[k, j], λ[k-1, j] = λ[k-1, j], λ[k, j]
         end
         m = λ[k, k-1]
-        B = _divexact(d[k-1] * d[k+1] + m^2, d[k])
+        B = MPZ.mul(d[k-1], d[k+1])                           # (d_(k-2) d_k + m²) / d_(k-1)
+        _addmul!(B, m, m)
+        _divexact!(B, B, d[k])
+        x = t3[1]
         for i in (k + 1):kmax
             t = λ[i, k]
-            λ[i, k] = _divexact(d[k+1] * λ[i, k-1] - m * t, d[k])
-            λ[i, k-1] = _divexact(B * t + m * λ[i, k], d[k+1])
+            MPZ.mul!(x, d[k+1], λ[i, k-1])                    # new λ_ik
+            _submul!(x, m, t)
+            _divexact!(x, x, d[k])
+            u = λ[i, k-1]                                     # new λ_i,k-1
+            MPZ.mul!(u, B, t)
+            _addmul!(u, m, x)
+            _divexact!(u, u, d[k+1])
+            λ[i, k] = x
+            x = t                                             # the old object is scratch now
         end
+        t3[1] = x
         d[k] = B
     end
     gs!(1)
@@ -86,7 +113,13 @@ function _lll(b0::Vector{Vector{BigInt}})
             gs!(k)
         end
         reduce!(k, k - 1)
-        if 4 * d[k+1] * d[k-1] < 3 * d[k]^2 - 4 * λ[k, k-1]^2
+        # Lovász: 4 d_k d_(k-2) < 3 d_(k-1)² - 4 λ²
+        MPZ.mul!(t1, d[k+1], d[k-1]); MPZ.mul_2exp!(t1, t1, 2)
+        MPZ.mul!(t2, d[k], d[k]); MPZ.mul_si!(t2, t2, 3)
+        lk = λ[k, k-1]
+        MPZ.mul!(q, lk, lk); MPZ.mul_2exp!(q, q, 2)
+        MPZ.sub!(t2, t2, q)
+        if MPZ.cmp(t1, t2) < 0
             swap!(k, kmax)
             k = max(2, k - 1)
         else
@@ -156,7 +189,8 @@ function _vanhoeij(f::Vector{BigInt}, modfacs::Vector{Vector{Int}}, p::Int)
             k += 1
             M *= p
         end
-        g = _hensel_lift(_zmod(f, M), modfacs, p, k)
+        TM = _lift_type(M, n)
+        g = [BigInt.(gi) for gi in _hensel_lift(_zmod(f, TM(M)), modfacs, p, k)]
         M1, N1 = M, N  # (new bindings: a reassigned capture is boxed)
         tr = [_power_sums(gi, N1, M1) for gi in g]
         sym(v) = (w = mod(v, M1); w > M1 >> 1 ? w - M1 : w)

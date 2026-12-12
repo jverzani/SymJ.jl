@@ -324,15 +324,20 @@ function _zassenhaus(f::Vector{BigInt})
         k += 1
         pk *= p
     end
-    # in machine integers when no product can overflow: coefficients below 2pk (the
-    # leading one of h in _hensel2 before it is reduced), sums of at most n + 1
-    # products (_zmul in lifting and recombination)
-    if pk <= isqrt(typemax(Int) ÷ (4 * (n + 1)))
-        m = Int(pk)
-        return _recombine(f, _hensel_lift(_zmod(f, m), modfacs, p, k), m)
-    end
-    lifted = _hensel_lift(_zmod(f, pk), modfacs, p, k)
-    _recombine(f, lifted, pk)
+    T = _lift_type(pk, n)
+    m = T(pk)
+    _recombine(f, _hensel_lift(_zmod(f, m), modfacs, p, k), m)
+end
+
+# The integer type for Hensel lifting and recombination mod M, for f of degree n: Int or
+# Int128 when no product can overflow (coefficients below 2M, the leading one of h in
+# _hensel2 before it is reduced; sums of at most n + 1 products in _zmul), else BigInt.
+# (van Hoeij's precision is often just past 64 bits: BigInts that small spent most of
+# their time being allocated)
+function _lift_type(M::Integer, n::Int)
+    M <= isqrt(typemax(Int) ÷ (4 * (n + 1))) && return Int
+    M <= isqrt(typemax(Int128) ÷ (4 * (n + 1))) && return Int128
+    BigInt
 end
 
 const _FACTOR_PRIMES = filter(_isprime32, 3:2:3000)
