@@ -439,6 +439,25 @@ end
     @test factor(P3((x + y + z + 1)^2 * (x - y) * (x * y * z - 1)))[2] ==
           [P3(x - y) => 1, P3(x * y * z - 1) => 1, P3(x + y + z + 1) => 2]
     @test_throws ArgumentError factor(zero(P1(x)))
+    # Hensel lifting and recombination in Int (small moduli) agree with BigInt
+    let
+        e = expand((x^5 + 3x + 7) * (x^7 - 2x^2 + 11) * (x^3 - x + 5))
+        f = zeros(BigInt, 16)
+        for (ev, c) in zip(exponent_vectors(P1(e)), coefficients(P1(e)))
+            f[ev[1]+1] = big(SymJ._numerator(c))
+        end
+        p, mf = SymJ._choose_prime(f)
+        bound = 2 * abs(f[end]) * big(2)^15 * (isqrt(sum(c -> c^2, f)) + 1)
+        k, pk = 1, big(p)
+        while pk <= bound
+            k, pk = k + 1, pk * p
+        end
+        @test pk <= isqrt(typemax(Int) ÷ (4 * 16))      # (the Int path's condition)
+        viaint = SymJ._recombine(f, SymJ._hensel_lift(SymJ._zmod(f, Int(pk)), mf, p, k), Int(pk))
+        viabig = SymJ._recombine(f, SymJ._hensel_lift(SymJ._zmod(f, pk), mf, p, k), pk)
+        @test length(viaint) == 3
+        @test viaint == viabig
+    end
 
     # EEZ: against Kronecker substitution (the reference) on random products
     w = Sym(:w)
