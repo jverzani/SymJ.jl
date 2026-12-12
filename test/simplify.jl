@@ -355,6 +355,20 @@ end
     @test (SymJ.@rule (~x)^(~n::isinteger) => ~n * (~x)^(~n - 1))(x^3) == 3x^2
     @test (SymJ.@rule (~x)^(~n::isinteger) => ~n * (~x)^(~n - 1))(x^y) === nothing
     @test (SymJ.@rule (~f)(-~x) => (~f)(~x))(h(-t)) == h(t)
+    # a sum (product) pattern whose parts each take one term (factor), with no slot among
+    # them, fails at once against a subject with more terms (factors) than it has parts
+    # (it took 96 s for 92 terms: every way of giving the terms to the parts was tried)
+    sum4 = SymJ.@rule(~!a * t^~!r + ~!b * t^~!s + ~!c * t^~!q + ~!d * t^~!w => 1)
+    poly = expand(prod((t - i)^i for i in 1:6))
+    @test SymJ._quickfail(sum4.lhs.node, poly)
+    @test sum4(poly) === nothing
+    @test sum4(2t^5 - t^3 + 7t^2 + t) == 1
+    prod4 = SymJ.@rule((~!a + ~!b * t)^~!m * (~!c + ~!d * t)^~!n * (~!e + ~!f * t)^~!p * (~!g + ~!h * t)^~!q => 1)
+    @test SymJ._quickfail(prod4.lhs.node, prod((t - i)^i for i in 1:6) * exp(-t))
+    @test prod4((t - 1) * (t + 2)^3 * (2t + 5) * (t - 7)) == 1
+    # a term ~c*u (one free slot, the rest literal) collects every term with u's factors,
+    # so it may take more terms than the pattern has parts (SymPy #3883)
+    @test match(SymJ.pattern(:(~c * a + log(a))), a * t + 3a + log(a)) == Dict(:c => t + 3)
     @test_throws ArgumentError SymJ.@rule(sin(~x) => cos(~y))
     # rules at run time: a template or a function of the bindings
     @test SymJ.rule(:(sin(~x)^2) => :(1 - cos(~x)^2))(sin(t)^2) == 1 - cos(t)^2
