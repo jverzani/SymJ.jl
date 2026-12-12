@@ -424,6 +424,8 @@ end
     @test length(factor(P1(x^4 + 1))[2]) == 1                     # irreducible over Q, splits mod every p
     @test Set(factor(P1(x^4 + 4))[2]) == Set([P1(x^2 - 2x + 2) => 1, P1(x^2 + 2x + 2) => 1])
     @test [degree(g) for (g, _) in factor(P1(x^60 - 1))[2]] == [1, 1, 2, 2, 2, 4, 4, 4, 8, 8, 8, 16]
+    # 39 factors mod the prime chosen: the lattice path with many columns (φ(d) for d | 120)
+    @test sort([degree(g) for (g, _) in factor(P1(x^120 - 1))[2]]) == [1, 1, 2, 2, 2, 4, 4, 4, 4, 8, 8, 8, 8, 16, 16, 32]
     @test length(factor(P1(prod(x - i for i in -15:15)))[2]) == 31
     big2 = P1((big(10)^20 * x^3 + 7x + big(3)^40) * (x^4 - big(2)^60 * x + 1))
     @test prodf(big2, factor(big2)) == big2 && length(factor(big2)[2]) == 2
@@ -497,10 +499,27 @@ end
         length(mf), vh, zs
     end
     for e in (prod(x - i for i in 1:12), prod(x^2 + i for i in 1:6), x^30 - 1,
-              (x^4 - 10x^2 + 1) * (x^2 - 2) * (x - 1) * (x^3 - 2))
+              (x^4 - 10x^2 + 1) * (x^2 - 2) * (x - 1) * (x^3 - 2),
+              (2x^2 + 3) * (3x^3 - x + 5) * (x^4 - 10x^2 + 1) * (5x - 1) * (x^2 - 2))  # not monic
         nmod, vh, zs = vh_vs_subsets(e)
         @test vh !== nothing && Set(vh) == Set(zs)
     end
+    # the CLD bounds hold for the true factors: the coefficients of f G'/G
+    let f = densez(P1(x^30 - 1)), Bc = SymJ._cld_bounds(f)
+        for G in SymJ._zassenhaus(f)
+            q = SymJ._zdivexact(f, G)
+            cl = SymJ._zmul(q, BigInt[(i - 1) * G[i] for i in 2:length(G)])
+            @test all(abs(c) <= b for (c, b) in zip(cl, Bc))
+        end
+    end
+    # Cauchy's root bound, rounded up: 1 for x^n - 1 (Fujiwara's is 2), above the largest
+    # root √2 + √3 + √5 + √7 ≈ 8.028 of the Swinnerton-Dyer polynomial
+    let rb = e -> SymJ._root_bound(densez(P1(e))) / 2^SymJ._ROOT_BOUND_BITS
+        @test 1 <= rb(x^24 - 1) < 1.01
+        @test 8.028 <= rb(sd) < 16
+    end
+    @test SymJ._independent([BigInt[1, 2, 3], BigInt[0, 1, 1]])
+    @test !SymJ._independent([BigInt[1, 2, 3], BigInt[2, 4, 6]])
     function swinnerton_dyer(k)
         S = x
         for q in (2, 3, 5, 7, 11)[1:k]
